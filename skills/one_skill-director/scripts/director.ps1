@@ -36,6 +36,17 @@ if (-not (Test-Path $sourcesPath)) {
 
 $config = Get-Content -Raw -Encoding UTF8 $sourcesPath | ConvertFrom-Json
 $headers = @{ "User-Agent" = "one_skill-director" }
+$ghToken = ""
+$ghCmd = Get-Command gh -ErrorAction SilentlyContinue
+if ($ghCmd) {
+    try {
+        $tok = (& $ghCmd.Source auth token 2>$null | Out-String).Trim()
+        if ($tok) {
+            $ghToken = $tok
+            $headers["Authorization"] = "Bearer $ghToken"
+        }
+    } catch { }
+}
 
 function Get-GitExe {
     $cmd = Get-Command git -ErrorAction SilentlyContinue
@@ -511,6 +522,76 @@ if ($Skill) {
     }
 }
 
+function Invoke-ApiJson {
+    param([string]$Uri)
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            return Invoke-RestMethod -Uri $Uri -Headers $headers -TimeoutSec 30
+        } catch {
+            if ($attempt -eq 3) { throw }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
+function Download-ContentsDir {
+    param(
+        [string]$Repo,
+        [string]$Sha,
+        [string]$Subpath,
+        [string]$OutDir
+    )
+    $cleanSub = $Subpath.Trim('/')
+    $apiUrl = if ($cleanSub) {
+        "https://api.github.com/repos/$Repo/contents/${cleanSub}?ref=$Sha"
+    } else {
+        "https://api.github.com/repos/$Repo/contents?ref=$Sha"
+    }
+    $items = Invoke-ApiJson -Uri $apiUrl
+    if ($items -isnot [System.Array]) { $items = @($items) }
+    New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+
+    foreach ($item in $items) {
+        if ($item.type -eq "file") {
+            $dstFile = Join-Path $OutDir $item.name
+            $curlArgs = @("-fsSL", "--retry", "2", "--retry-max-time", "20", "--connect-timeout", "15", "--max-time", "45")
+            if ($ghToken) {
+                $fileUrl = "https://api.github.com/repos/$Repo/contents/$($item.path)?ref=$Sha"
+                $curlArgs += @("-H", "Authorization: Bearer $ghToken", "-H", "Accept: application/vnd.github.raw", "-H", "User-Agent: one_skill-director", "-o", $dstFile, $fileUrl)
+            } else {
+                $curlArgs += @("-o", $dstFile, $item.download_url)
+            }
+            & curl.exe @curlArgs
+            if ($LASTEXITCODE -ne 0) {
+                throw "curl failed ($LASTEXITCODE) for $($item.path)"
+            }
+        } elseif ($item.type -eq "dir") {
+            $childOut = Join-Path $OutDir $item.name
+            Download-ContentsDir -Repo $Repo -Sha $Sha -Subpath $item.path -OutDir $childOut
+        }
+    }
+}
+
+function Fetch-SubpathFast {
+    param(
+        [string]$Repo,
+        [string]$Sha,
+        [string]$Subpath,
+        [string]$DestinationDir
+    )
+    $stageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("skill_stage_" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    try {
+        Download-ContentsDir -Repo $Repo -Sha $Sha -Subpath $Subpath -OutDir $stageDir
+        New-Item -ItemType Directory -Path (Split-Path -Parent $DestinationDir) -Force | Out-Null
+        if (Test-Path $DestinationDir) { Remove-Item -Recurse -Force $DestinationDir }
+        Move-Item -Path $stageDir -Destination $DestinationDir
+        return $true
+    } finally {
+        if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir -ErrorAction SilentlyContinue }
+    }
+}
+
 $headCache = @{}
 $extractedCache = @{}
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("skill_director_" + [guid]::NewGuid().ToString("N"))
@@ -526,7 +607,7 @@ try {
 
         if (-not $headCache.ContainsKey($repoKey)) {
             $apiUrl = "https://api.github.com/repos/$($entry.repo)/commits/$($entry.branch)"
-            $commitInfo = Invoke-RestMethod -Uri $apiUrl -Headers $headers
+            $commitInfo = Invoke-ApiJson -Uri $apiUrl
             $headCache[$repoKey] = $commitInfo.sha
         }
 
@@ -544,37 +625,40 @@ try {
             continue
         }
 
-        # Download & extract ZIP once per repo@branch
-        if (-not $extractedCache.ContainsKey($repoKey)) {
-            if (-not (Test-Path $tempRoot)) { New-Item -ItemType Directory -Path $tempRoot | Out-Null }
-            $safeKey = $repoKey -replace '[\\/:*?"<>|@]', '_'
-            $zipPath = Join-Path $tempRoot "$safeKey.zip"
-            $extractDir = Join-Path $tempRoot $safeKey
-            $zipUrl = "https://github.com/$($entry.repo)/archive/refs/heads/$($entry.branch).zip"
-
-            Invoke-WebRequest -Uri $zipUrl -Headers $headers -OutFile $zipPath
-            Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
-            $innerRoot = Get-ChildItem -Path $extractDir -Directory | Select-Object -First 1
-            $extractedCache[$repoKey] = $innerRoot.FullName
-        }
-
-        $zipRepoRoot = $extractedCache[$repoKey]
-        $sourceSubpath = if ($entry.subpath -and $entry.subpath -ne ".") {
-            Join-Path $zipRepoRoot ($entry.subpath -replace '/', '\')
-        } else {
-            $zipRepoRoot
-        }
-
-        if (-not (Test-Path $sourceSubpath)) {
-            Write-Warning "Subpath '$($entry.subpath)' not found in $repoKey; skipping $localName"
-            continue
-        }
-
-        # Update ONLY upstream/ directory — wrapper skills/<localName>/ is untouched!
         $upstreamDst = Join-Path $repoRoot ($entry.upstream_dir -replace '/', '\')
-        New-Item -ItemType Directory -Path (Split-Path -Parent $upstreamDst) -Force | Out-Null
-        if (Test-Path $upstreamDst) { Remove-Item -Recurse -Force $upstreamDst }
-        Copy-Item -Recurse -Force $sourceSubpath $upstreamDst
+
+        # Fast path: fetch ONLY the target subpath files via GitHub Contents API + raw downloads
+        $fetched = Fetch-SubpathFast -Repo $entry.repo -Sha $latestSha -Subpath $entry.subpath -DestinationDir $upstreamDst
+
+        if (-not $fetched) {
+            # Fallback for truncated gigantic trees: download repo ZIP once per repo@branch
+            if (-not $extractedCache.ContainsKey($repoKey)) {
+                if (-not (Test-Path $tempRoot)) { New-Item -ItemType Directory -Path $tempRoot | Out-Null }
+                $safeKey = $repoKey -replace '[\\/:*?"<>|@]', '_'
+                $zipPath = Join-Path $tempRoot "$safeKey.zip"
+                $extractDir = Join-Path $tempRoot $safeKey
+                $zipUrl = "https://github.com/$($entry.repo)/archive/refs/heads/$($entry.branch).zip"
+
+                & curl.exe -fsSL --retry 3 -o $zipPath $zipUrl
+                Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+                $innerRoot = Get-ChildItem -Path $extractDir -Directory | Select-Object -First 1
+                $extractedCache[$repoKey] = $innerRoot.FullName
+            }
+
+            $zipRepoRoot = $extractedCache[$repoKey]
+            $sourceSubpath = if ($entry.subpath -and $entry.subpath -ne ".") {
+                Join-Path $zipRepoRoot ($entry.subpath -replace '/', '\')
+            } else {
+                $zipRepoRoot
+            }
+            if (-not (Test-Path $sourceSubpath)) {
+                Write-Warning "Subpath '$($entry.subpath)' not found in $repoKey; skipping $localName"
+                continue
+            }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $upstreamDst) -Force | Out-Null
+            if (Test-Path $upstreamDst) { Remove-Item -Recurse -Force $upstreamDst }
+            Copy-Item -Recurse -Force $sourceSubpath $upstreamDst
+        }
 
         $entry.last_commit = $latestSha
         $entry.updated_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
