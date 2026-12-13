@@ -27,26 +27,26 @@
 
 个人定制工具、自建工作流与精选外部能力整合
 
-| 调用名 (Skill ID) | 展示名 | 类型 | 简介 | 上游来源 | 版本 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [`one_game-anything`](skills/one_game-anything/SKILL.md) | one - 知识做成游戏 (Game-Anything) | 艺名壳 (Upstream) | 把任意领域的真实知识与规则做成可玩的原创互动浏览器学习游戏或热门游戏 Mod | [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything/tree/main/harness/skills/game-anything) | `b426224` |
-| [`one_rea`](skills/one_rea/SKILL.md) | one - REA 逆向工程 | 艺名壳 (Upstream) | 对原生二进制、Electron/ASAR、.NET、Android APK、固件及网站行为进行静态与运行时逆向取证分析 | [morluto/rea](https://github.com/morluto/rea/tree/main/.agents/skills/reverse-engineer-anything) | `22f3292` |
-| [`one_skill-director`](skills/one_skill-director/SKILL.md) | one - Skill 总管 (Director) | 本地自建 | Skill 统一总管：艺名壳架构、上游检查与无冲突更新、Git 历史/Diff/一键回退、多 Agent 同步与 README 生成 | Local | — |
-| [`one_unslop`](skills/one_unslop/SKILL.md) | one - UI 去 AI 味 (Unslop) | 艺名壳 (Upstream) | 去除页面 AI 味，按间距、配色、图标、文案、排版与动效系统化打磨 React/Tailwind/HTML 界面 | [heydamir/unslop](https://github.com/heydamir/unslop/tree/main/skills/unslop) | `pending` |
-| [`one_video-down`](skills/one_video-down/SKILL.md) | one - 视频下载 (yt-dlp) | 本地自建 | 基于本地 yt-dlp（D:\project_github\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频 | Local | — |
+| 调用名 | 实际 name | 展示名 | 类型 | 简介 | 上游来源 | 版本 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`one_game-anything`](skills/one_game-anything/SKILL.md) | [`game-anything`](upstream/HKUDS__Game-Anything/game-anything/SKILL.md) | one - 知识做成游戏 (Game-Anything) | 艺名壳 | 把任意领域的真实知识与规则做成可玩的原创互动浏览器学习游戏或热门游戏 Mod | [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything/tree/main/harness/skills/game-anything) | `b426224` |
+| [`one_rea`](skills/one_rea/SKILL.md) | [`reverse-engineer-anything`](upstream/morluto__rea/reverse-engineer-anything/SKILL.md) | one - REA 逆向工程 | 艺名壳 | 对原生二进制、Electron/ASAR、.NET、Android APK、固件及网站行为进行静态与运行时逆向取证分析 | [morluto/rea](https://github.com/morluto/rea/tree/main/.agents/skills/reverse-engineer-anything) | `22f3292` |
+| [`one_skill-director`](skills/one_skill-director/SKILL.md) | `one_skill-director` | one - Skill 总管 (Director) | 本地自建 | Skill 统一总管：艺名壳架构、上游检查与无冲突更新、Git 历史/Diff/一键回退、多 Agent 同步与 README 生成 | Local | — |
+| [`one_unslop`](skills/one_unslop/SKILL.md) | [`unslop`](upstream/heydamir__unslop/unslop/SKILL.md) | one - UI 去 AI 味 (Unslop) | 艺名壳 | 去除页面 AI 味，按间距、配色、图标、文案、排版与动效系统化打磨 React/Tailwind/HTML 界面 | [heydamir/unslop](https://github.com/heydamir/unslop/tree/main/skills/unslop) | `pending` |
+| [`one_video-down`](skills/one_video-down/SKILL.md) | `one_video-down` | one - 视频下载 (yt-dlp) | 本地自建 | 基于本地 yt-dlp（D:\project_github\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频 | Local | — |
 
 ### 卡兹克系列 (kkkk)
 
 数字生命卡兹克（Khazix）开源研究、写作与效率工具系列
 
-| 调用名 (Skill ID) | 展示名 | 类型 | 简介 | 上游来源 | 版本 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [`kkkk_aihot`](skills/kkkk_aihot/SKILL.md) | kkkk - AI 热点日报 (AIHOT) | 艺名壳 (Upstream) | 实时查询 AIHOT（aihot.news）中文 AI 资讯、日报、热点来龙去脉与大模型排行 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/aihot) | `d7d6b2b` |
-| [`kkkk_hv-analysis`](skills/kkkk_hv-analysis/SKILL.md) | kkkk - 横纵分析深度研究 | 艺名壳 (Upstream) | 纵轴讲因果演进、横轴做竞品对比的联网深度研究，输出万字级 PDF/Markdown 报告 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/hv-analysis) | `d7d6b2b` |
-| [`kkkk_khazix-writer`](skills/kkkk_khazix-writer/SKILL.md) | kkkk - 卡兹克公众号长文 | 艺名壳 (Upstream) | 数字生命卡兹克风格的公众号长文写作、续写与素材成稿 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/khazix-writer) | `d7d6b2b` |
-| [`kkkk_leader`](skills/kkkk_leader/SKILL.md) | kkkk - 目标任务书拆解 | 艺名壳 (Upstream) | 把一句话想法拆成 AI Agent 可独立执行的 /goal 任务书与并行分工方案 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/leader) | `d7d6b2b` |
-| [`kkkk_neat-freak`](skills/kkkk_neat-freak/SKILL.md) | kkkk - 洁癖知识收尾 | 艺名壳 (Upstream) | 开发完成后同步项目文档、规则文件与记忆到代码真实现状并清理临时文件 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/neat-freak) | `d7d6b2b` |
-| [`kkkk_storage-analyzer`](skills/kkkk_storage-analyzer/SKILL.md) | kkkk - 磁盘存储分析 | 艺名壳 (Upstream) | 跨平台只读磁盘占用扫描，三级清理建议与可交互 HTML 报告 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/storage-analyzer) | `d7d6b2b` |
+| 调用名 | 实际 name | 展示名 | 类型 | 简介 | 上游来源 | 版本 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`kkkk_aihot`](skills/kkkk_aihot/SKILL.md) | [`aihot`](upstream/KKKKhazix__khazix-skills/aihot/SKILL.md) | kkkk - AI 热点日报 (AIHOT) | 艺名壳 | 实时查询 AIHOT（aihot.news）中文 AI 资讯、日报、热点来龙去脉与大模型排行 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/aihot) | `d7d6b2b` |
+| [`kkkk_hv-analysis`](skills/kkkk_hv-analysis/SKILL.md) | [`hv-analysis`](upstream/KKKKhazix__khazix-skills/hv-analysis/SKILL.md) | kkkk - 横纵分析深度研究 | 艺名壳 | 纵轴讲因果演进、横轴做竞品对比的联网深度研究，输出万字级 PDF/Markdown 报告 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/hv-analysis) | `d7d6b2b` |
+| [`kkkk_khazix-writer`](skills/kkkk_khazix-writer/SKILL.md) | [`khazix-writer`](upstream/KKKKhazix__khazix-skills/khazix-writer/SKILL.md) | kkkk - 卡兹克公众号长文 | 艺名壳 | 数字生命卡兹克风格的公众号长文写作、续写与素材成稿 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/khazix-writer) | `d7d6b2b` |
+| [`kkkk_leader`](skills/kkkk_leader/SKILL.md) | [`leader`](upstream/KKKKhazix__khazix-skills/leader/SKILL.md) | kkkk - 目标任务书拆解 | 艺名壳 | 把一句话想法拆成 AI Agent 可独立执行的 /goal 任务书与并行分工方案 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/leader) | `d7d6b2b` |
+| [`kkkk_neat-freak`](skills/kkkk_neat-freak/SKILL.md) | [`neat-freak`](upstream/KKKKhazix__khazix-skills/neat-freak/SKILL.md) | kkkk - 洁癖知识收尾 | 艺名壳 | 开发完成后同步项目文档、规则文件与记忆到代码真实现状并清理临时文件 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/neat-freak) | `d7d6b2b` |
+| [`kkkk_storage-analyzer`](skills/kkkk_storage-analyzer/SKILL.md) | [`storage-analyzer`](upstream/KKKKhazix__khazix-skills/storage-analyzer/SKILL.md) | kkkk - 磁盘存储分析 | 艺名壳 | 跨平台只读磁盘占用扫描，三级清理建议与可交互 HTML 报告 | [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills/tree/main/storage-analyzer) | `d7d6b2b` |
 
 ## 常用命令
 
@@ -71,4 +71,4 @@ pwsh -NoProfile -File "sync-agents.ps1"
 ```
 
 ---
-*Auto-generated by one_skill-director on 2026-12-13 21:21:22 +08:00*
+*Auto-generated by one_skill-director on 2026-12-13 21:22:00 +08:00*

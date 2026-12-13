@@ -90,6 +90,7 @@ function Build-Readme {
             $v = $p.Value
             $allRows += [PSCustomObject]@{
                 name         = $p.Name
+                actual_name  = '`' + $p.Name + '`'
                 series       = $v.series
                 display_name = $v.display_name
                 type         = "本地自建"
@@ -104,11 +105,14 @@ function Build-Readme {
             $v = $p.Value
             $shortSha = if ($v.last_commit) { '`' + $v.last_commit.Substring(0, [Math]::Min(7, $v.last_commit.Length)) + '`' } else { '`pending`' }
             $repoUrl = "https://github.com/$($v.repo)/tree/$($v.branch)/$($v.subpath)"
+            $upstreamMdRel = "$($v.upstream_dir)/SKILL.md"
+            $actualLink = "[``$($v.upstream_name)``]($upstreamMdRel)"
             $allRows += [PSCustomObject]@{
                 name         = $p.Name
+                actual_name  = $actualLink
                 series       = $v.series
                 display_name = $v.display_name
-                type         = "艺名壳 (Upstream)"
+                type         = "艺名壳"
                 summary      = $v.summary
                 source       = "[$($v.repo)]($repoUrl)"
                 version      = $shortSha
@@ -126,12 +130,12 @@ function Build-Readme {
         [void]$sb.AppendLine("")
         [void]$sb.AppendLine("$($sMeta.description)")
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("| 调用名 (Skill ID) | 展示名 | 类型 | 简介 | 上游来源 | 版本 |")
-        [void]$sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- |")
+        [void]$sb.AppendLine("| 调用名 | 实际 name | 展示名 | 类型 | 简介 | 上游来源 | 版本 |")
+        [void]$sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
         foreach ($r in $rows) {
             $link = "[``$($r.name)``](skills/$($r.name)/SKILL.md)"
             $summaryClean = ($r.summary -replace '\|', '\|')
-            [void]$sb.AppendLine("| $link | $($r.display_name) | $($r.type) | $summaryClean | $($r.source) | $($r.version) |")
+            [void]$sb.AppendLine("| $link | $($r.actual_name) | $($r.display_name) | $($r.type) | $summaryClean | $($r.source) | $($r.version) |")
         }
         [void]$sb.AppendLine("")
     }
