@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_texturecraft"
+  short_description: "纯 Rust 3D PBR 材质贴图绘制与烘焙工具（Substance Painter 替代）：支持 GLB/FBX/OBJ/USD 网格导入、法线/AO 贴图烘焙、PBR 通道导出与 3D 路径追踪渲染"

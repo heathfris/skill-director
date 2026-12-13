@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_soundcraft"
+  short_description: "纯 Rust 数字音频工作站 DAW（录音/MIDI/混音）：支持音频元数据探测、重采样/改位深/响度归一化、内置插件查询及多轨工程命令行批处理"

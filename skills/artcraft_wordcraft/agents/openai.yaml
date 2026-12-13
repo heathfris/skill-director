@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_wordcraft"
+  short_description: "纯 Rust 文字处理与 Word 排版工具（Word 替代）：支持 .docx/.pdf/.md/.html/.tex 格式互转、提取文本与结构、渲染页面 PNG、无头批量排版及 Zotero 文献引用"

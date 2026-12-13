@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_filmcraft"
+  short_description: "纯 Rust 专业非线性视频剪辑与后期软件（Premiere 替代）：支持媒体探测、时间线脚本剪辑、任意秒单帧 PNG 渲染及 H.264/HEVC/ProRes/GIF/音频多格式导出"
