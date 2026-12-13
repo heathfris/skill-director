@@ -1,0 +1,169 @@
+{
+  "version": 2,
+  "architecture": "wrapper-upstream-git",
+  "git_exe": "F:\\Backend\\Git\\Git\\cmd\\git.exe",
+  "series": {
+    "one": {
+      "title": "个人系列 (one)",
+      "description": "个人定制工具、自建工作流与精选外部能力整合"
+    },
+    "kkkk": {
+      "title": "卡兹克系列 (kkkk)",
+      "description": "数字生命卡兹克（Khazix）开源研究、写作与效率工具系列"
+    }
+  },
+  "agent_targets": {
+    "antigravity": {
+      "path": "C:\\Users\\15269\\.gemini\\config\\skills",
+      "mode": "junction",
+      "enabled": true
+    },
+    "codex": {
+      "path": "C:\\Users\\15269\\.codex\\skills",
+      "mode": "junction",
+      "enabled": true
+    },
+    "claude": {
+      "path": "C:\\Users\\15269\\.claude\\skills",
+      "mode": "junction",
+      "enabled": true
+    },
+    "cursor": {
+      "path": "C:\\Users\\15269\\.cursor\\skills",
+      "mode": "junction",
+      "enabled": true
+    },
+    "opencode": {
+      "path": "C:\\Users\\15269\\.config\\opencode\\skills",
+      "mode": "junction",
+      "enabled": true
+    },
+    "alma": {
+      "path": "C:\\Users\\15269\\.config\\alma\\skills",
+      "mode": "junction",
+      "enabled": true
+    }
+  },
+  "local_skills": {
+    "one_skill-director": {
+      "series": "one",
+      "display_name": "one - Skill 总管 (Director)",
+      "summary": "Skill 统一总管：艺名壳架构、上游检查与无冲突更新、Git 历史/Diff/一键回退、多 Agent 同步与 README 生成"
+    },
+    "one_video-down": {
+      "series": "one",
+      "display_name": "one - 视频下载 (yt-dlp)",
+      "summary": "基于本地 yt-dlp（D:\\project_github\\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频"
+    }
+  },
+  "external_skills": {
+    "one_rea": {
+      "series": "one",
+      "display_name": "one - REA 逆向工程",
+      "summary": "对原生二进制、Electron/ASAR、.NET、Android APK、固件及网站行为进行静态与运行时逆向取证分析",
+      "repo": "morluto/rea",
+      "branch": "main",
+      "subpath": ".agents/skills/reverse-engineer-anything",
+      "upstream_name": "reverse-engineer-anything",
+      "upstream_dir": "upstream/morluto__rea/reverse-engineer-anything",
+      "last_commit": "22f3292724fdc3f0011ceadfdda230f961cbdb59",
+      "updated_at": "2026-12-13T16:42:00+08:00"
+    },
+    "one_game-anything": {
+      "series": "one",
+      "display_name": "one - 知识做成游戏 (Game-Anything)",
+      "summary": "把任意领域的真实知识与规则做成可玩的原创互动浏览器学习游戏或热门游戏 Mod",
+      "repo": "HKUDS/Game-Anything",
+      "branch": "main",
+      "subpath": "harness/skills/game-anything",
+      "upstream_name": "game-anything",
+      "upstream_dir": "upstream/HKUDS__Game-Anything/game-anything",
+      "last_commit": "b426224c327e9452aed548ae1702b8efd164b75f",
+      "updated_at": "2026-12-10T09:02:00+08:00"
+    },
+    "one_unslop": {
+      "series": "one",
+      "display_name": "one - UI 去 AI 味 (Unslop)",
+      "summary": "去除页面 AI 味，按间距、配色、图标、文案、排版与动效系统化打磨 React/Tailwind/HTML 界面",
+      "repo": "heydamir/unslop",
+      "branch": "main",
+      "subpath": "skills/unslop",
+      "upstream_name": "unslop",
+      "upstream_dir": "upstream/heydamir__unslop/unslop",
+      "last_commit": "",
+      "updated_at": "2026-12-04T15:57:00+08:00"
+    },
+    "kkkk_aihot": {
+      "series": "kkkk",
+      "display_name": "kkkk - AI 热点日报 (AIHOT)",
+      "summary": "实时查询 AIHOT（aihot.news）中文 AI 资讯、日报、热点来龙去脉与大模型排行",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "aihot",
+      "upstream_name": "aihot",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/aihot",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    },
+    "kkkk_hv-analysis": {
+      "series": "kkkk",
+      "display_name": "kkkk - 横纵分析深度研究",
+      "summary": "纵轴讲因果演进、横轴做竞品对比的联网深度研究，输出万字级 PDF/Markdown 报告",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "hv-analysis",
+      "upstream_name": "hv-analysis",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/hv-analysis",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    },
+    "kkkk_khazix-writer": {
+      "series": "kkkk",
+      "display_name": "kkkk - 卡兹克公众号长文",
+      "summary": "数字生命卡兹克风格的公众号长文写作、续写与素材成稿",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "khazix-writer",
+      "upstream_name": "khazix-writer",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/khazix-writer",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    },
+    "kkkk_leader": {
+      "series": "kkkk",
+      "display_name": "kkkk - 目标任务书拆解",
+      "summary": "把一句话想法拆成 AI Agent 可独立执行的 /goal 任务书与并行分工方案",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "leader",
+      "upstream_name": "leader",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/leader",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    },
+    "kkkk_neat-freak": {
+      "series": "kkkk",
+      "display_name": "kkkk - 洁癖知识收尾",
+      "summary": "开发完成后同步项目文档、规则文件与记忆到代码真实现状并清理临时文件",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "neat-freak",
+      "upstream_name": "neat-freak",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/neat-freak",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    },
+    "kkkk_storage-analyzer": {
+      "series": "kkkk",
+      "display_name": "kkkk - 磁盘存储分析",
+      "summary": "跨平台只读磁盘占用扫描，三级清理建议与可交互 HTML 报告",
+      "repo": "KKKKhazix/khazix-skills",
+      "branch": "main",
+      "subpath": "storage-analyzer",
+      "upstream_name": "storage-analyzer",
+      "upstream_dir": "upstream/KKKKhazix__khazix-skills/storage-analyzer",
+      "last_commit": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "updated_at": "2026-12-07T14:06:29+08:00"
+    }
+  }
+}
