@@ -79,7 +79,7 @@ function Build-Readme {
     [void]$sb.AppendLine("121326_skill-director/        (Git 唯一真源，支持 git log / diff / rollback)")
     [void]$sb.AppendLine("├── skills/                   (艺名壳 + 纯本地 skill，通过 Junction 同步给各 Agent)")
     [void]$sb.AppendLine("│   ├── one_skill-director/   (本总管 skill + sources.json + director.ps1)")
-    [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明 + 菜单展示名)")
+    [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明)")
     [void]$sb.AppendLine("│   └── ...                   (统一命名：<series>_<kebab-case>)")
     [void]$sb.AppendLine("├── upstream/                 (上游 GitHub 原版，一字不改，Agent 不直接扫描)")
     [void]$sb.AppendLine("├── RULES.md                  (跨 Agent 通用命名与维护规范)")
@@ -101,14 +101,13 @@ function Build-Readme {
         foreach ($p in $config.local_skills.PSObject.Properties) {
             $v = $p.Value
             $allRows += [PSCustomObject]@{
-                name         = $p.Name
-                actual_name  = '`' + $p.Name + '`'
-                series       = $v.series
-                display_name = $v.display_name
-                type         = "本地自建"
-                summary      = $v.summary
-                source       = "Local"
-                version      = "—"
+                name        = $p.Name
+                actual_name = '`' + $p.Name + '`'
+                series      = $v.series
+                type        = "本地自建"
+                summary     = $v.summary
+                source      = "Local"
+                version     = "—"
             }
         }
     }
@@ -120,14 +119,13 @@ function Build-Readme {
             $upstreamMdRel = "$($v.upstream_dir)/SKILL.md"
             $actualLink = "[``$($v.upstream_name)``]($upstreamMdRel)"
             $allRows += [PSCustomObject]@{
-                name         = $p.Name
-                actual_name  = $actualLink
-                series       = $v.series
-                display_name = $v.display_name
-                type         = "艺名壳"
-                summary      = $v.summary
-                source       = "[$($v.repo)]($repoUrl)"
-                version      = $shortSha
+                name        = $p.Name
+                actual_name = $actualLink
+                series      = $v.series
+                type        = "艺名壳"
+                summary     = $v.summary
+                source      = "[$($v.repo)]($repoUrl)"
+                version     = $shortSha
             }
         }
     }
@@ -142,12 +140,12 @@ function Build-Readme {
         [void]$sb.AppendLine("")
         [void]$sb.AppendLine("$($sMeta.description)")
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("| 调用名 | 实际 name | 展示名 | 类型 | 简介 | 上游来源 | 版本 |")
-        [void]$sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+        [void]$sb.AppendLine("| 调用名 | 实际 name | 类型 | 简介 | 上游来源 | 版本 |")
+        [void]$sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- |")
         foreach ($r in $rows) {
             $link = "[``$($r.name)``](skills/$($r.name)/SKILL.md)"
             $summaryClean = ($r.summary -replace '\|', '\|')
-            [void]$sb.AppendLine("| $link | $($r.actual_name) | $($r.display_name) | $($r.type) | $summaryClean | $($r.source) | $($r.version) |")
+            [void]$sb.AppendLine("| $link | $($r.actual_name) | $($r.type) | $summaryClean | $($r.source) | $($r.version) |")
         }
         [void]$sb.AppendLine("")
     }

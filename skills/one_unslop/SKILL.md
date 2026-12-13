@@ -7,7 +7,7 @@ metadata:
   upstream: "heydamir/unslop@main:skills/unslop"
 ---
 
-# one - UI 去 AI 味 (Unslop) (`one_unslop`)
+# one_unslop
 
 本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
 

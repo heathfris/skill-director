@@ -7,7 +7,7 @@ metadata:
   upstream: "morluto/rea@main:.agents/skills/reverse-engineer-anything"
 ---
 
-# one - REA 逆向工程 (`one_rea`)
+# one_rea
 
 本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
 

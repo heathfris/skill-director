@@ -7,7 +7,7 @@ metadata:
   upstream: "KKKKhazix/khazix-skills@main:hv-analysis"
 ---
 
-# kkkk - 横纵分析深度研究 (`kkkk_hv-analysis`)
+# kkkk_hv-analysis
 
 本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
 

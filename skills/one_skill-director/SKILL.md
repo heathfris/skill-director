@@ -12,8 +12,8 @@ description: >-
 ## 核心架构（艺名壳模式）
 
 - **`skills/<series>_<kebab-case>/`**：同步给各 Agent 的入口。
-  - **外部 Skill**：轻量艺名壳 `SKILL.md`（调用名 + 触发词 + 本机环境说明 + 指向 `upstream/` 的入口标记）+ `agents/openai.yaml`（Codex 菜单显示名）。
-  - **本地 Skill**：直接写在 `skills/<series>_<kebab-case>/`，并配 `agents/openai.yaml`。
+  - **外部 Skill**：轻量艺名壳 `SKILL.md`（调用名 + 触发词 + 本机环境说明 + 指向 `upstream/` 的入口标记）。
+  - **本地 Skill**：直接写在 `skills/<series>_<kebab-case>/`。
 - **`upstream/<owner>__<repo>/<upstream_name>/`**：GitHub 原版文件一字不改；更新时**只替换这里**，艺名壳和本机定制永远不受影响。
 - **Git 版本控制 + 一键回退**：每次更新/回退自动在总仓 `git commit`，随时可查历史、看 diff、秒级回退。
 
@@ -60,7 +60,7 @@ pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_sk
 
 1. **定系列与名称**：按 `<series>_<kebab-case>` 命名（系列与技能名间用 `_`，技能名多词用 `-`）；若用户只说了系列（如“个人”）未定名，自动起一个贴切的英文连字符名（如 `one_screen-translate`）。
 2. **落盘**：
-   - 外部 GitHub Skill → 原版放入 `upstream/<owner>__<repo>/<upstream_name>/`；在 `skills/<local_name>/` 创建艺名壳 `SKILL.md`（带 `<!-- UPSTREAM_ENTRY_START rel="..." -->` 标记）和 `agents/openai.yaml`。
-   - 纯本地自建 Skill → 直接放入 `skills/<local_name>/` 并配 `agents/openai.yaml`。
+   - 外部 GitHub Skill → 原版放入 `upstream/<owner>__<repo>/<upstream_name>/`；在 `skills/<local_name>/` 创建艺名壳 `SKILL.md`（带 `<!-- UPSTREAM_ENTRY_START rel="..." -->` 标记）。
+   - 纯本地自建 Skill → 直接放入 `skills/<local_name>/`。
 3. **登记与闭环**：写入 `sources.json` → 运行 `director.ps1 -GenReadme` → 运行 `sync-agents.ps1` → 在总仓执行 `git add -A && git commit -m "feat(<local_name>): ..."`。
 4. **汇报**：告知用户新 skill 调用名、系列归属、同步到的 Agent 列表，并提醒新开会话生效。

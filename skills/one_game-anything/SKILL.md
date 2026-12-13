@@ -7,7 +7,7 @@ metadata:
   upstream: "HKUDS/Game-Anything@main:harness/skills/game-anything"
 ---
 
-# one - 知识做成游戏 (Game-Anything) (`one_game-anything`)
+# one_game-anything
 
 本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
 

@@ -7,7 +7,7 @@ metadata:
   upstream: "KKKKhazix/khazix-skills@main:aihot"
 ---
 
-# kkkk - AI 热点日报 (AIHOT) (`kkkk_aihot`)
+# kkkk_aihot
 
 本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
 

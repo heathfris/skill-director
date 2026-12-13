@@ -8,7 +8,7 @@
 
 - **`skills/`**：实际同步给各 Agent 的技能目录（通过 `sync-agents.ps1` 以目录联接同步）。
   - **纯本地自建 Skill**：直接存放在 `skills/<series>_<name>/`。
-  - **GitHub 外部整合 Skill**：采用**艺名壳（Wrapper）**模式，`skills/<series>_<name>/SKILL.md` 只保留调用名、中英文触发词、本机环境说明与原版入口指针；同时附带 `agents/openai.yaml` 配置 Codex 菜单显示名。
+  - **GitHub 外部整合 Skill**：采用**艺名壳（Wrapper）**模式，`skills/<series>_<name>/SKILL.md` 只保留调用名、中英文触发词、本机环境说明与原版入口指针。
 - **`upstream/`**：存放外部 GitHub 仓库的**一字不改原版文件**，Agent 不直接扫描这里，确保上游更新零冲突、绝不覆盖本机定制。
 
 ## 2. 系列化命名铁律
@@ -29,7 +29,6 @@
 每次新增、整合、改名或更新 Skill 后，必须完成以下闭环：
 
 1. 在 `skills/one_skill-director/sources.json` 登记（外部记入 `external_skills`，纯本地记入 `local_skills`）。
-2. 为新 Skill 生成 `agents/openai.yaml`（设置清晰的 `interface.display_name`）。
-3. 运行 `director.ps1 -GenReadme` 刷新总仓 `README.md`。
-4. 运行 `sync-agents.ps1` 将变更同步给本机所有 Agent。
-5. 在 Git 总仓中提交一条清晰的 commit（例如 `feat(one_xxx): add wrapper skill`），确保随时可 `git diff` / `Rollback`。
+2. 运行 `director.ps1 -GenReadme` 刷新总仓 `README.md`。
+3. 运行 `sync-agents.ps1` 将变更同步给本机所有 Agent。
+4. 在 Git 总仓中提交一条清晰的 commit（例如 `feat(one_xxx): add wrapper skill`），确保随时可 `git diff` / `Rollback`。

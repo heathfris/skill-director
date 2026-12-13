@@ -47,19 +47,16 @@
   "local_skills": {
     "one_skill-director": {
       "series": "one",
-      "display_name": "one - Skill 总管 (Director)",
       "summary": "Skill 统一总管：艺名壳架构、上游检查与无冲突更新、Git 历史/Diff/一键回退、多 Agent 同步与 README 生成"
     },
     "one_video-down": {
       "series": "one",
-      "display_name": "one - 视频下载 (yt-dlp)",
       "summary": "基于本地 yt-dlp（D:\\project_github\\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频"
     }
   },
   "external_skills": {
     "one_rea": {
       "series": "one",
-      "display_name": "one - REA 逆向工程",
       "summary": "对原生二进制、Electron/ASAR、.NET、Android APK、固件及网站行为进行静态与运行时逆向取证分析",
       "repo": "morluto/rea",
       "branch": "main",
@@ -71,7 +68,6 @@
     },
     "one_game-anything": {
       "series": "one",
-      "display_name": "one - 知识做成游戏 (Game-Anything)",
       "summary": "把任意领域的真实知识与规则做成可玩的原创互动浏览器学习游戏或热门游戏 Mod",
       "repo": "HKUDS/Game-Anything",
       "branch": "main",
@@ -83,7 +79,6 @@
     },
     "one_unslop": {
       "series": "one",
-      "display_name": "one - UI 去 AI 味 (Unslop)",
       "summary": "去除页面 AI 味，按间距、配色、图标、文案、排版与动效系统化打磨 React/Tailwind/HTML 界面",
       "repo": "heydamir/unslop",
       "branch": "main",
@@ -95,7 +90,6 @@
     },
     "kkkk_aihot": {
       "series": "kkkk",
-      "display_name": "kkkk - AI 热点日报 (AIHOT)",
       "summary": "实时查询 AIHOT（aihot.news）中文 AI 资讯、日报、热点来龙去脉与大模型排行",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
@@ -107,7 +101,6 @@
     },
     "kkkk_hv-analysis": {
       "series": "kkkk",
-      "display_name": "kkkk - 横纵分析深度研究",
       "summary": "纵轴讲因果演进、横轴做竞品对比的联网深度研究，输出万字级 PDF/Markdown 报告",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
@@ -119,7 +112,6 @@
     },
     "kkkk_khazix-writer": {
       "series": "kkkk",
-      "display_name": "kkkk - 卡兹克公众号长文",
       "summary": "数字生命卡兹克风格的公众号长文写作、续写与素材成稿",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
@@ -131,7 +123,6 @@
     },
     "kkkk_leader": {
       "series": "kkkk",
-      "display_name": "kkkk - 目标任务书拆解",
       "summary": "把一句话想法拆成 AI Agent 可独立执行的 /goal 任务书与并行分工方案",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
@@ -143,7 +134,6 @@
     },
     "kkkk_neat-freak": {
       "series": "kkkk",
-      "display_name": "kkkk - 洁癖知识收尾",
       "summary": "开发完成后同步项目文档、规则文件与记忆到代码真实现状并清理临时文件",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
@@ -155,7 +145,6 @@
     },
     "kkkk_storage-analyzer": {
       "series": "kkkk",
-      "display_name": "kkkk - 磁盘存储分析",
       "summary": "跨平台只读磁盘占用扫描，三级清理建议与可交互 HTML 报告",
       "repo": "KKKKhazix/khazix-skills",
       "branch": "main",
