@@ -1,6 +1,6 @@
 # 跨 Agent 通用 Skill 规范（`one_skill-director`）
 
-本文件适用于你使用的所有 AI Agent（Antigravity、Codex、Claude Code、Cursor、OpenCode、Alma 等）。
+本文件适用于你使用的所有 AI Agent（Antigravity、Codex、Alma 等）。
 
 ## 1. 唯一真源与目录架构
 

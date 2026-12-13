@@ -5,6 +5,8 @@
     [switch]$History,
     [switch]$Diff,
     [switch]$Rollback,
+    [switch]$Rename,
+    [switch]$Remove,
     [switch]$Sync,
     [switch]$GenReadme,
     [switch]$Push,
@@ -38,7 +40,15 @@ function Get-GitExe {
     $cmd = Get-Command git -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     if ($config.git_exe -and (Test-Path $config.git_exe)) { return $config.git_exe }
-    throw "Git executable not found in PATH or sources.json (git_exe)."
+    $fallbacks = @(
+        "C:\Program Files\Git\cmd\git.exe",
+        "C:\Program Files (x86)\Git\cmd\git.exe",
+        "F:\Backend\Git\Git\cmd\git.exe"
+    )
+    foreach ($p in $fallbacks) {
+        if (Test-Path $p) { return $p }
+    }
+    throw "未找到 git.exe：请先安装 Git 并加入 PATH，或在 sources.json 中设置 git_exe 路径。"
 }
 
 function Invoke-Git {
@@ -83,7 +93,7 @@ function Build-Readme {
     [void]$sb.AppendLine("│   └── ...                   (统一命名：<series>_<kebab-case>)")
     [void]$sb.AppendLine("├── upstream/                 (上游 GitHub 原版，一字不改，Agent 不直接扫描)")
     [void]$sb.AppendLine("├── RULES.md                  (跨 Agent 通用命名与维护规范)")
-    [void]$sb.AppendLine("└── sync-agents.ps1           (一键联接同步至 Antigravity / Codex / Claude / Cursor / OpenCode / Alma)")
+    [void]$sb.AppendLine("└── sync-agents.ps1           (一键同步至 Antigravity / Codex / Alma)")
     [void]$sb.AppendLine('```')
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine("## 命名规范")
@@ -165,8 +175,10 @@ function Build-Readme {
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -History -Skill one_rea')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Diff -Skill one_rea')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 4. 更新不好用时一键回退到指定 commit（默认回退上一版）')
+    [void]$sb.AppendLine('# 4. 更新不好用时一键回退 / 改艺名 / 下架 skill')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit>')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old_name> -To <new_name>')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name>')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 5. 新电脑迁移 / 重新同步所有本机 Agent')
     [void]$sb.AppendLine('pwsh -NoProfile -File "sync-agents.ps1"')
@@ -188,8 +200,101 @@ function Invoke-SyncAgents {
 }
 
 # Default to -CheckOnly if no action flag supplied
-if (-not ($CheckOnly -or $Update -or $History -or $Diff -or $Rollback -or $Sync -or $GenReadme)) {
+if (-not ($CheckOnly -or $Update -or $History -or $Diff -or $Rollback -or $Rename -or $Remove -or $Sync -or $GenReadme)) {
     $CheckOnly = $true
+}
+
+if ($Rename) {
+    if (-not $Skill -or -not $To) {
+        throw "-Rename requires -Skill <old_name> -To <new_name>"
+    }
+    if ($Skill -eq "one_skill-director") {
+        throw "Cannot rename one_skill-director with itself."
+    }
+    if ($To -notmatch '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$') {
+        throw "New name '$To' violates naming rule <series>_<kebab-case> (lowercase)."
+    }
+    $oldDir = Join-Path $skillsDir $Skill
+    $newDir = Join-Path $skillsDir $To
+    if (-not (Test-Path $oldDir)) { throw "Skill folder not found: $oldDir" }
+    if (Test-Path $newDir) { throw "Target skill already exists: $newDir" }
+
+    Rename-Item -Path $oldDir -NewName $To
+    $newMd = Join-Path $newDir "SKILL.md"
+    if (Test-Path $newMd) {
+        $raw = Get-Content -Raw -Encoding UTF8 $newMd
+        $escOld = [regex]::Escape($Skill)
+        $updated = $raw -replace "(?m)^name:\s*$escOld\s*$", "name: $To"
+        $updated = $updated -replace "(?m)^#\s*$escOld\s*$", "# $To"
+        [System.IO.File]::WriteAllText($newMd, $updated, $utf8NoBom)
+    }
+
+    $newSeries = ($To -split '_', 2)[0]
+    if ($config.external_skills.PSObject.Properties.Name -contains $Skill) {
+        $entry = $config.external_skills.$Skill
+        $entry.series = $newSeries
+        $config.external_skills.PSObject.Properties.Remove($Skill)
+        $config.external_skills | Add-Member -NotePropertyName $To -NotePropertyValue $entry
+    } elseif ($config.local_skills.PSObject.Properties.Name -contains $Skill) {
+        $entry = $config.local_skills.$Skill
+        $entry.series = $newSeries
+        $config.local_skills.PSObject.Properties.Remove($Skill)
+        $config.local_skills | Add-Member -NotePropertyName $To -NotePropertyValue $entry
+    } else {
+        throw "Skill '$Skill' not found in sources.json"
+    }
+
+    Save-Sources
+    Build-Readme
+    Invoke-SyncAgents
+
+    if (-not $NoCommit) {
+        Invoke-Git -GitArgs @("add", "-A") | Out-Null
+        $status = Invoke-Git -GitArgs @("status", "--porcelain")
+        if ($status) {
+            Invoke-Git -GitArgs @("commit", "-m", "refactor(rename): $Skill -> $To") | ForEach-Object { Write-Output $_ }
+        }
+        Invoke-GitPush
+    }
+    Write-Output "[DONE] Renamed $Skill -> $To"
+    exit 0
+}
+
+if ($Remove) {
+    if (-not $Skill) {
+        throw "-Remove requires -Skill <skill_name>"
+    }
+    if ($Skill -eq "one_skill-director") {
+        throw "Refusing to remove one_skill-director itself."
+    }
+    $targetDir = Join-Path $skillsDir $Skill
+    if (Test-Path $targetDir) {
+        Remove-Item -Recurse -Force $targetDir
+    }
+    if ($config.external_skills.PSObject.Properties.Name -contains $Skill) {
+        $upDir = Join-Path $repoRoot ($config.external_skills.$Skill.upstream_dir -replace '/', '\')
+        if (Test-Path $upDir) { Remove-Item -Recurse -Force $upDir }
+        $config.external_skills.PSObject.Properties.Remove($Skill)
+    } elseif ($config.local_skills.PSObject.Properties.Name -contains $Skill) {
+        $config.local_skills.PSObject.Properties.Remove($Skill)
+    } else {
+        throw "Skill '$Skill' not found in sources.json"
+    }
+
+    Save-Sources
+    Build-Readme
+    Invoke-SyncAgents
+
+    if (-not $NoCommit) {
+        Invoke-Git -GitArgs @("add", "-A") | Out-Null
+        $status = Invoke-Git -GitArgs @("status", "--porcelain")
+        if ($status) {
+            Invoke-Git -GitArgs @("commit", "-m", "chore(remove): remove skill $Skill") | ForEach-Object { Write-Output $_ }
+        }
+        Invoke-GitPush
+    }
+    Write-Output "[DONE] Removed skill $Skill (still recoverable via Git history)"
+    exit 0
 }
 
 if ($GenReadme -and -not ($CheckOnly -or $Update -or $Rollback)) {

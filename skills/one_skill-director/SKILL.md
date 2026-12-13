@@ -1,8 +1,8 @@
 ---
 name: one_skill-director
 description: >-
-  Skill 统一总管（原 one_update 升级版）：以「Git 总仓 + 艺名壳（Wrapper）+ 原版隔离（Upstream）+ 多 Agent 自动联接同步」架构管理所有自建与 GitHub 外部整合 skill。支持系列化命名规范校验（<series>_<kebab-case>）、新 skill 入库建壳、上游检查与无冲突更新、Git 版本历史/Diff 查看、一键回退（Rollback）、自动生成总仓 README.md，以及一键同步到 Antigravity / Codex / Claude / Cursor / OpenCode / Alma。
-  当用户说「更新 skill」「检查 skill 更新」「回退 skill」「查看 skill 历史」「同步 skill 到其他 agent」「新建/整合 skill 入库」「整理 skill 目录」「/one_skill-director」时使用。
+  Skill 统一总管（原 one_update 升级版）：以「Git 总仓 + 艺名壳（Wrapper）+ 原版隔离（Upstream）+ 多 Agent 自动同步」架构管理所有自建与 GitHub 外部整合 skill。支持系列化命名规范校验（<series>_<kebab-case>）、新 skill 入库建壳、改艺名（-Rename）、下架（-Remove）、上游检查与无冲突更新、Git 版本历史/Diff 查看、一键回退（-Rollback）、自动生成总仓 README.md，以及一键同步到 Antigravity / Codex / Alma。
+  当用户说「更新 skill」「检查 skill 更新」「回退 skill」「给 skill 改名」「删除/下架 skill」「查看 skill 历史」「同步 skill」「新建/整合 skill 入库」「整理 skill 目录」「/one_skill-director」时使用。
 ---
 
 # One Skill Director — 多 Agent Skill 总管
@@ -43,12 +43,17 @@ pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_sk
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Diff -Skill one_rea
 ```
 
-### 4. 更新不好用时一键回退
+### 4. 回退、改艺名与下架
 ```powershell
-# 默认回退到上一版，也可用 -To <短commit哈希> 指定任意历史版本
+# 一键回退到指定 commit（默认上一版，可加 -Push）
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit>
+
+# 一键改艺名（自动改目录、SKILL.md name、sources.json、README、同步各 Agent 并提交）
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old_name> -To <new_name>
+
+# 一键下架 skill（自动清理同步目标，历史仍留在 Git 中可找回）
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name>
 ```
-回退会自动还原 `upstream/` 与 `skills/<name>/`、恢复 `sources.json` 的 `last_commit`、重新生成 `README.md`、同步所有 Agent，并生成一条新的 `rollback(...)` commit（回退本身也可再反悔）。
 
 ### 5. 手动同步所有 Agent 或重生成 README
 ```powershell

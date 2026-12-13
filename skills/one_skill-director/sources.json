@@ -23,21 +23,6 @@
       "mode": "junction",
       "enabled": true
     },
-    "claude": {
-      "path": "~/.claude/skills",
-      "mode": "junction",
-      "enabled": true
-    },
-    "cursor": {
-      "path": "~/.cursor/skills",
-      "mode": "junction",
-      "enabled": true
-    },
-    "opencode": {
-      "path": "~/.config/opencode/skills",
-      "mode": "junction",
-      "enabled": true
-    },
     "alma": {
       "path": "~/.config/alma/skills",
       "mode": "junction",
