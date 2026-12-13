@@ -27,13 +27,13 @@ pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_sk
 ```
 会同时检查：命名规范是否符合 `<series>_<kebab-case>`、是否有未登记的新 skill、各外部 skill 上游 GitHub 是否有新 commit。
 
-### 2. 更新外部 Skill（自动保壳 + 刷新 README + 同步 Agent + Git 提交）
+### 2. 更新外部 Skill（自动保壳 + 刷新 README + 同步 Agent + Git 提交，加 `-Push` 顺带推上 GitHub）
 ```powershell
 # 更新全部有新版本的外部 skill
-pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update -Push
 
 # 只更新单个 skill
-pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -Push
 ```
 
 ### 3. 查看 Git 历史与差异

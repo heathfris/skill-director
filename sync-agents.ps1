@@ -63,6 +63,19 @@ function Remove-DirOrJunction {
     }
 }
 
+function Resolve-TargetPath {
+    param([string]$RawPath)
+    if (-not $RawPath) { return $RawPath }
+    $expanded = $RawPath
+    if ($expanded -eq "~") {
+        $expanded = $HOME
+    } elseif ($expanded -match '^[~][/\\](.*)$') {
+        $expanded = Join-Path $HOME ($Matches[1] -replace '/', '\')
+    }
+    $expanded = [Environment]::ExpandEnvironmentVariables($expanded)
+    return $expanded
+}
+
 # 3. Sync to each enabled Agent target
 Write-Output "=== SYNCING SKILLS TO AGENTS ==="
 foreach ($prop in $config.agent_targets.PSObject.Properties) {
@@ -75,7 +88,7 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
         continue
     }
 
-    $targetDir = $target.path
+    $targetDir = Resolve-TargetPath -RawPath $target.path
     $mode = if ($target.mode) { $target.mode } else { "junction" }
     $parentDir = Split-Path -Parent $targetDir
 

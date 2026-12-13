@@ -14,32 +14,32 @@
   },
   "agent_targets": {
     "antigravity": {
-      "path": "C:\\Users\\15269\\.gemini\\config\\skills",
+      "path": "~/.gemini/config/skills",
       "mode": "junction",
       "enabled": true
     },
     "codex": {
-      "path": "C:\\Users\\15269\\.codex\\skills",
+      "path": "~/.codex/skills",
       "mode": "junction",
       "enabled": true
     },
     "claude": {
-      "path": "C:\\Users\\15269\\.claude\\skills",
+      "path": "~/.claude/skills",
       "mode": "junction",
       "enabled": true
     },
     "cursor": {
-      "path": "C:\\Users\\15269\\.cursor\\skills",
+      "path": "~/.cursor/skills",
       "mode": "junction",
       "enabled": true
     },
     "opencode": {
-      "path": "C:\\Users\\15269\\.config\\opencode\\skills",
+      "path": "~/.config/opencode/skills",
       "mode": "junction",
       "enabled": true
     },
     "alma": {
-      "path": "C:\\Users\\15269\\.config\\alma\\skills",
+      "path": "~/.config/alma/skills",
       "mode": "junction",
       "enabled": true
     }

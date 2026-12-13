@@ -7,6 +7,7 @@
     [switch]$Rollback,
     [switch]$Sync,
     [switch]$GenReadme,
+    [switch]$Push,
     [switch]$NoCommit,
     [switch]$NoSync,
     [string]$Skill,
@@ -48,6 +49,17 @@ function Invoke-Git {
         throw "git $($GitArgs -join ' ') failed: $($output -join "`n")"
     }
     return $output
+}
+
+function Invoke-GitPush {
+    if (-not $Push) { return }
+    Write-Output "=== PUSHING TO ORIGIN ==="
+    try {
+        Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
+    } catch {
+        Write-Warning "Default push failed (possibly stale proxy); retrying direct push without proxy..."
+        Invoke-Git -GitArgs @("-c", "http.proxy=", "-c", "https.proxy=", "push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
+    }
 }
 
 function Save-Sources {
@@ -146,9 +158,9 @@ function Build-Readme {
     [void]$sb.AppendLine('# 1. 只读体检：检查命名合规、未纳管 skill 与上游更新')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -CheckOnly')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 2. 更新全部或单个上游 skill（仅更新 upstream/，不动艺名壳，自动 git commit 并同步各 Agent）')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea')
+    [void]$sb.AppendLine('# 2. 更新全部或单个上游 skill（仅更新 upstream/，不动艺名壳，自动 git commit 并同步各 Agent；加 -Push 同步推上 GitHub）')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Push')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -Push')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 3. 查看 Git 版本历史与改动差异')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -History')
@@ -263,6 +275,7 @@ if ($Rollback) {
         } else {
             Write-Output "No changes to commit."
         }
+        Invoke-GitPush
     }
     Write-Output "[DONE] Rolled back $Skill to $targetRef."
     exit 0
@@ -391,6 +404,7 @@ try {
                 $msg = "update: $($updatedNames -join ', ')"
                 Invoke-Git -GitArgs @("commit", "-m", $msg) | ForEach-Object { Write-Output $_ }
             }
+            Invoke-GitPush
         }
     }
 }
