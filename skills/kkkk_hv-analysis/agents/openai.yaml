@@ -1,0 +1,3 @@
+interface:
+  display_name: "kkkk_hv-analysis"
+  short_description: "纵轴讲因果演进、横轴做竞品对比的联网深度研究，输出万字级 PDF/Markdown 报告"

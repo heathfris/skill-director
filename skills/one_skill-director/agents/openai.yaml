@@ -1,0 +1,3 @@
+interface:
+  display_name: "one_skill-director"
+  short_description: "Skill 统一总管：艺名壳架构、上游检查与无冲突更新、Git 历史/Diff/一键回退、多 Agent 同步与 README 生成"

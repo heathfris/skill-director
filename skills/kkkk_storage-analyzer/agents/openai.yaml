@@ -1,0 +1,3 @@
+interface:
+  display_name: "kkkk_storage-analyzer"
+  short_description: "跨平台只读磁盘占用扫描，三级清理建议与可交互 HTML 报告"

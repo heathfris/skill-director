@@ -12,20 +12,22 @@ description: >-
 ## 核心架构（艺名壳模式）
 
 - **`skills/<series>_<kebab-case>/`**：同步给各 Agent 的入口。
-  - **外部 Skill**：轻量艺名壳 `SKILL.md`（调用名 + 触发词 + 本机环境说明 + 指向 `upstream/` 的入口标记）。
-  - **本地 Skill**：直接写在 `skills/<series>_<kebab-case>/`。
+  - **外部 Skill**：轻量艺名壳 `SKILL.md`（调用名 + 触发词 + 本机环境说明 + 指向 `upstream/` 的入口标记）+ 自动生成的 Codex 专属 `agents/openai.yaml`（纯调用名 + 精简简介）。
+  - **本地 Skill**：直接写在 `skills/<series>_<kebab-case>/` + 自动生成的 `agents/openai.yaml`。
 - **`upstream/<owner>__<repo>/<upstream_name>/`**：GitHub 原版文件一字不改；更新时**只替换这里**，艺名壳和本机定制永远不受影响。
+- **大型工具型引擎隔离**：需要独立软件/二进制/大体积依赖的项目（如 `one_rea`、`one_game-anything`、`one_video-down`），程序本体装在 `D:\project_github\<项目名>`，并在 `sources.json` 记录 `runtime` 信息，通过 `-Doctor` 随时检查就绪状态。
 - **Git 版本控制 + 一键回退**：每次更新/回退自动在总仓 `git commit`，随时可查历史、看 diff、秒级回退。
 
 ## 常用操作命令
 
 核心脚本位于 [scripts/director.ps1](scripts/director.ps1)，清单位于 [sources.json](sources.json)。
 
-### 1. 只读体检与检查更新
+### 1. 只读体检、检查更新与本地引擎诊断
 ```powershell
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -CheckOnly
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Doctor
 ```
-会同时检查：命名规范是否符合 `<series>_<kebab-case>`、是否有未登记的新 skill、各外部 skill 上游 GitHub 是否有新 commit。
+`-CheckOnly` 检查命名合规、未登记 skill 与上游更新；`-Doctor` 检查大型工具型 skill 在 `D:\project_github\` 的引擎是否就绪（换新电脑时给出安装命令）。
 
 ### 2. 更新外部 Skill（自动保壳 + 刷新 README + 同步 Agent + Git 提交，加 `-Push` 顺带推上 GitHub）
 ```powershell
@@ -64,8 +66,9 @@ pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_sk
 ## 新建 / 整合新 Skill 标准流程
 
 1. **定系列与名称**：按 `<series>_<kebab-case>` 命名（系列与技能名间用 `_`，技能名多词用 `-`）；若用户只说了系列（如“个人”）未定名，自动起一个贴切的英文连字符名（如 `one_screen-translate`）。
-2. **落盘**：
-   - 外部 GitHub Skill → 原版放入 `upstream/<owner>__<repo>/<upstream_name>/`；在 `skills/<local_name>/` 创建艺名壳 `SKILL.md`（带 `<!-- UPSTREAM_ENTRY_START rel="..." -->` 标记）。
-   - 纯本地自建 Skill → 直接放入 `skills/<local_name>/`。
-3. **登记与闭环**：写入 `sources.json` → 运行 `director.ps1 -GenReadme` → 运行 `sync-agents.ps1` → 在总仓执行 `git add -A && git commit -m "feat(<local_name>): ..."`。
+2. **分类落盘**：
+   - **轻量型外部 Skill** → 原版放 `upstream/<owner>__<repo>/<upstream_name>/`，在 `skills/<local_name>/` 创建艺名壳 `SKILL.md`（带 `<!-- UPSTREAM_ENTRY_START rel="..." -->` 标记）。
+   - **大型工具型 Skill** → 软件/引擎本体装在 `D:\project_github\<项目名>`，说明书放 `upstream/`（若有），在艺名壳写明本机路径与安装命令，并在 `sources.json` 登记 `runtime`（`dir`/`requires`/`verify`/`install`）。
+   - **纯本地自建 Skill** → 直接放 `skills/<local_name>/`。
+3. **登记与闭环**：写入 `sources.json` → 运行 `director.ps1 -GenReadme`（自动同步生成 Codex `agents/openai.yaml` 与总仓 `README.md`）→ 运行 `sync-agents.ps1` → 在总仓执行 `git add -A && git commit -m "feat(<local_name>): ..."`。
 4. **汇报**：告知用户新 skill 调用名、系列归属、同步到的 Agent 列表，并提醒新开会话生效。

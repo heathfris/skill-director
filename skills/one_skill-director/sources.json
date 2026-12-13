@@ -36,7 +36,13 @@
     },
     "one_video-down": {
       "series": "one",
-      "summary": "基于本地 yt-dlp（D:\\project_github\\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频"
+      "summary": "基于本地 yt-dlp（D:\\project_github\\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频",
+      "runtime": {
+        "dir": "D:\\project_github\\yt-dlp",
+        "requires": "yt-dlp + ffmpeg",
+        "verify": "D:\\project_github\\yt-dlp\\yt-dlp.exe --version",
+        "install": "将便携版 yt-dlp.exe 与 ffmpeg 放入 D:\\project_github\\yt-dlp（或在官网下载 Release）"
+      }
     }
   },
   "external_skills": {
@@ -49,7 +55,13 @@
       "upstream_name": "reverse-engineer-anything",
       "upstream_dir": "upstream/morluto__rea/reverse-engineer-anything",
       "last_commit": "22f3292724fdc3f0011ceadfdda230f961cbdb59",
-      "updated_at": "2026-12-13T16:42:00+08:00"
+      "updated_at": "2026-12-13T16:42:00+08:00",
+      "runtime": {
+        "dir": "D:\\project_github\\rea",
+        "requires": "Node.js >=24.22.1 + rea-agents + MCP 配置",
+        "verify": "rea --version",
+        "install": "在 D:\\project_github\\rea 执行 npm install rea-agents@latest（需 Node 24.22.1+），配置 PATH 入口 rea.cmd 并在 mcp_config.json 注册 rea"
+      }
     },
     "one_game-anything": {
       "series": "one",
@@ -60,7 +72,13 @@
       "upstream_name": "game-anything",
       "upstream_dir": "upstream/HKUDS__Game-Anything/game-anything",
       "last_commit": "b426224c327e9452aed548ae1702b8efd164b75f",
-      "updated_at": "2026-12-10T09:02:00+08:00"
+      "updated_at": "2026-12-10T09:02:00+08:00",
+      "runtime": {
+        "dir": "D:\\project_github\\Game-Anything",
+        "requires": "Node.js >=20.10.0 + Playwright Chromium",
+        "verify": "node D:\\project_github\\Game-Anything\\harness\\cli\\ga.mjs doctor",
+        "install": "git clone https://github.com/HKUDS/Game-Anything D:\\project_github\\Game-Anything && npm install && npx --no-install playwright install chromium"
+      }
     },
     "one_unslop": {
       "series": "one",

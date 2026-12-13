@@ -1,0 +1,3 @@
+interface:
+  display_name: "kkkk_leader"
+  short_description: "把一句话想法拆成 AI Agent 可独立执行的 /goal 任务书与并行分工方案"

@@ -7,6 +7,7 @@
     [switch]$Rollback,
     [switch]$Rename,
     [switch]$Remove,
+    [switch]$Doctor,
     [switch]$Sync,
     [switch]$GenReadme,
     [switch]$Push,
@@ -70,6 +71,32 @@ function Invoke-GitPush {
         Write-Warning "Default push failed (possibly stale proxy); retrying direct push without proxy..."
         Invoke-Git -GitArgs @("-c", "http.proxy=", "-c", "https.proxy=", "push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
     }
+}
+
+function Build-CodexMeta {
+    $count = 0
+    $entries = @()
+    if ($config.local_skills) {
+        foreach ($p in $config.local_skills.PSObject.Properties) {
+            $entries += [PSCustomObject]@{ name = $p.Name; summary = $p.Value.summary }
+        }
+    }
+    if ($config.external_skills) {
+        foreach ($p in $config.external_skills.PSObject.Properties) {
+            $entries += [PSCustomObject]@{ name = $p.Name; summary = $p.Value.summary }
+        }
+    }
+    foreach ($e in $entries) {
+        $skillDir = Join-Path $skillsDir $e.name
+        if (-not (Test-Path $skillDir)) { continue }
+        $agentsDir = Join-Path $skillDir "agents"
+        New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
+        $escapedSummary = ($e.summary -replace '\\', '\\' -replace '"', '\"')
+        $yaml = "interface:`n  display_name: `"$($e.name)`"`n  short_description: `"$escapedSummary`"`n"
+        [System.IO.File]::WriteAllText((Join-Path $agentsDir "openai.yaml"), $yaml, $utf8NoBom)
+        $count++
+    }
+    Write-Output "[CODEX] Generated agents/openai.yaml for $count skill(s) (Style A: exact invoke name + concise summary)"
 }
 
 function Save-Sources {
@@ -160,11 +187,38 @@ function Build-Readme {
         [void]$sb.AppendLine("")
     }
 
+    # Runtime dependencies section for heavy/engine-backed skills
+    $heavyRows = @()
+    if ($config.local_skills) {
+        foreach ($p in $config.local_skills.PSObject.Properties) {
+            if ($p.Value.runtime) { $heavyRows += [PSCustomObject]@{ name = $p.Name; runtime = $p.Value.runtime } }
+        }
+    }
+    if ($config.external_skills) {
+        foreach ($p in $config.external_skills.PSObject.Properties) {
+            if ($p.Value.runtime) { $heavyRows += [PSCustomObject]@{ name = $p.Name; runtime = $p.Value.runtime } }
+        }
+    }
+    if ($heavyRows.Count -gt 0) {
+        [void]$sb.AppendLine("## 本地引擎依赖（大型工具型 Skill，换新电脑按需安装）")
+        [void]$sb.AppendLine("")
+        [void]$sb.AppendLine("轻量型 Skill 克隆同步后即可直接使用；以下大型工具型 Skill 的软件本体独立存放在 ``D:\project_github\``（不入本仓库），换新电脑后运行 ``director.ps1 -Doctor`` 检查缺失项并按说明安装：")
+        [void]$sb.AppendLine("")
+        [void]$sb.AppendLine("| Skill | 本地引擎目录 | 依赖 | 验证命令 |")
+        [void]$sb.AppendLine("| :--- | :--- | :--- | :--- |")
+        foreach ($h in ($heavyRows | Sort-Object name)) {
+            $rt = $h.runtime
+            [void]$sb.AppendLine("| ``$($h.name)`` | ``$($rt.dir)`` | $($rt.requires) | ``$($rt.verify)`` |")
+        }
+        [void]$sb.AppendLine("")
+    }
+
     [void]$sb.AppendLine("## 常用命令")
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine('```powershell')
-    [void]$sb.AppendLine('# 1. 只读体检：检查命名合规、未纳管 skill 与上游更新')
+    [void]$sb.AppendLine('# 1. 只读体检：检查命名合规、未纳管 skill 与上游更新；-Doctor 检查本地引擎就绪状态')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -CheckOnly')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Doctor')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 2. 更新全部或单个上游 skill（仅更新 upstream/，不动艺名壳，自动 git commit 并同步各 Agent；加 -Push 同步推上 GitHub）')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Push')
@@ -200,8 +254,38 @@ function Invoke-SyncAgents {
 }
 
 # Default to -CheckOnly if no action flag supplied
-if (-not ($CheckOnly -or $Update -or $History -or $Diff -or $Rollback -or $Rename -or $Remove -or $Sync -or $GenReadme)) {
+if (-not ($CheckOnly -or $Update -or $History -or $Diff -or $Rollback -or $Rename -or $Remove -or $Doctor -or $Sync -or $GenReadme)) {
     $CheckOnly = $true
+}
+
+if ($Doctor) {
+    Write-Output "=== LOCAL RUNTIME ENGINE CHECK ==="
+    $all = @()
+    if ($config.local_skills) {
+        foreach ($p in $config.local_skills.PSObject.Properties) {
+            if ($p.Value.runtime) { $all += [PSCustomObject]@{ name = $p.Name; runtime = $p.Value.runtime } }
+        }
+    }
+    if ($config.external_skills) {
+        foreach ($p in $config.external_skills.PSObject.Properties) {
+            if ($p.Value.runtime) { $all += [PSCustomObject]@{ name = $p.Name; runtime = $p.Value.runtime } }
+        }
+    }
+    $missing = 0
+    foreach ($item in ($all | Sort-Object name)) {
+        $rt = $item.runtime
+        $ok = Test-Path $rt.dir
+        if ($ok) {
+            Write-Output "[READY]   $($item.name) -> $($rt.dir)  (verify: $($rt.verify))"
+        } else {
+            $missing++
+            Write-Output "[MISSING] $($item.name) -> $($rt.dir)"
+            Write-Output "          Install: $($rt.install)"
+        }
+    }
+    Write-Output ""
+    Write-Output "Summary: $($all.Count - $missing)/$($all.Count) heavy skill engine(s) ready. All light skills need no extra engine."
+    exit 0
 }
 
 if ($Rename) {
@@ -245,6 +329,7 @@ if ($Rename) {
     }
 
     Save-Sources
+    Build-CodexMeta
     Build-Readme
     Invoke-SyncAgents
 
@@ -282,6 +367,7 @@ if ($Remove) {
     }
 
     Save-Sources
+    Build-CodexMeta
     Build-Readme
     Invoke-SyncAgents
 
@@ -298,6 +384,7 @@ if ($Remove) {
 }
 
 if ($GenReadme -and -not ($CheckOnly -or $Update -or $Rollback)) {
+    Build-CodexMeta
     Build-Readme
     exit 0
 }

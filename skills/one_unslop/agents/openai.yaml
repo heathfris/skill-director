@@ -1,0 +1,3 @@
+interface:
+  display_name: "one_unslop"
+  short_description: "去除页面 AI 味，按间距、配色、图标、文案、排版与动效系统化打磨 React/Tailwind/HTML 界面"
