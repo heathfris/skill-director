@@ -67,7 +67,7 @@ function Build-Readme {
     [void]$sb.AppendLine("121326_skill-director/        (Git 唯一真源，支持 git log / diff / rollback)")
     [void]$sb.AppendLine("├── skills/                   (艺名壳 + 纯本地 skill，通过 Junction 同步给各 Agent)")
     [void]$sb.AppendLine("│   ├── one_skill-director/   (本总管 skill + sources.json + director.ps1)")
-    [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明 + Codex display_name)")
+    [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明 + 菜单展示名)")
     [void]$sb.AppendLine("│   └── ...                   (统一命名：<series>_<kebab-case>)")
     [void]$sb.AppendLine("├── upstream/                 (上游 GitHub 原版，一字不改，Agent 不直接扫描)")
     [void]$sb.AppendLine("├── RULES.md                  (跨 Agent 通用命名与维护规范)")
@@ -126,7 +126,7 @@ function Build-Readme {
         [void]$sb.AppendLine("")
         [void]$sb.AppendLine("$($sMeta.description)")
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("| 调用名 (Skill ID) | Codex 显示名 | 类型 | 简介 | 上游来源 | 版本 |")
+        [void]$sb.AppendLine("| 调用名 (Skill ID) | 展示名 | 类型 | 简介 | 上游来源 | 版本 |")
         [void]$sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- |")
         foreach ($r in $rows) {
             $link = "[``$($r.name)``](skills/$($r.name)/SKILL.md)"
