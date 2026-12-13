@@ -15,7 +15,7 @@
   "agent_targets": {
     "antigravity": {
       "path": "~/.gemini/config/skills",
-      "mode": "junction",
+      "mode": "copy",
       "enabled": true
     },
     "codex": {
