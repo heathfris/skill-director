@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -40,6 +40,10 @@ try {
     Write-Output "=== Setting up isolated test repo at $tempDir ==="
     & $gitExe clone --quiet $repoRoot $tempDir
     if ($LASTEXITCODE -ne 0) { throw "git clone failed" }
+
+    # Ensure sandbox is on a real branch (CI actions/checkout leaves HEAD detached)
+    & $gitExe -C $tempDir checkout --quiet -B main
+    if ($LASTEXITCODE -ne 0) { throw "git checkout -B main failed" }
 
     # Overlay live working tree cleanly (including README.md, upstream, and repo config)
     foreach ($sub in @("tests", "skills", "upstream", "sync-agents.ps1", "README.md", ".gitattributes", ".gitignore")) {
