@@ -12,6 +12,7 @@
     [switch]$Sync,
     [switch]$GenReadme,
     [switch]$Push,
+    [switch]$PR,
     [switch]$NoCommit,
     [switch]$NoSync,
     [switch]$SkipEngineCheck,
@@ -80,7 +81,24 @@ function Invoke-Git {
 }
 
 function Invoke-GitPush {
-    if (-not $Push) { return }
+    param([string]$PrTitle = "chore(skills): automated skill-director update")
+    if (-not $Push -and -not $PR) { return }
+    if ($PR) {
+        $branch = (& (Get-GitExe) -C $repoRoot rev-parse --abbrev-ref HEAD).Trim()
+        if ($branch -eq "main" -or $branch -eq "master") {
+            $newBranch = "chore/director-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+            Invoke-Git -GitArgs @("checkout", "-b", $newBranch) | Out-Null
+            $branch = $newBranch
+        }
+        Write-Output "=== PUSHING BRANCH $branch & OPENING GITHUB PR ==="
+        Invoke-Git -GitArgs @("push", "-u", "origin", $branch) | ForEach-Object { Write-Output $_ }
+        if ($ghCmd) {
+            & $ghCmd.Source pr create --base main --head $branch --title $PrTitle --body "Automated PR created by ``one_skill-director``. Review diff and merge (or Revert PR anytime on GitHub)."
+        } else {
+            Write-Warning "gh CLI not found; pushed branch '$branch' — open PR manually on GitHub."
+        }
+        return
+    }
     Write-Output "=== PUSHING TO ORIGIN ==="
     try {
         Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
