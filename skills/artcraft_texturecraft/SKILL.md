@@ -6,44 +6,7 @@ description: >-
 
 # artcraft_texturecraft
 
-ArtCraft 纯 Rust 3D 模型 PBR 材质贴图绘制与烘焙套件（上游：[storytold/texturecraft](https://github.com/storytold/texturecraft)）。
-
-## 本机环境与入口（Windows）
-
-- **本地目录**：`D:\project_github\texturecraft`
-- **推荐 CLI 入口**：`D:\project_github\texturecraft\TextureCraft-CLI.cmd`
-- **CLI 二进制**：`D:\project_github\texturecraft\.local\runtime\texturecraft-0.3.2-windows-x64-portable\texturecraft-cli.exe`
-- **桌面 GUI 启动**：`D:\project_github\texturecraft\Start-TextureCraft.cmd`
-- **MCP 服务**：`TextureCraft-CLI.cmd mcp --read-root <dir> --write-root <dir>`（或 `--bridge <port>` 桥接 `texturecraft --control <port>`；若当前会话已接入 `texturecraft` MCP 工具可优先直调）
-
-## 常用 CLI 命令
-
-```powershell
-$tc = "D:\project_github\texturecraft\TextureCraft-CLI.cmd"
-
-# 1. 检查 3D 网格或 .tcraft 工程的材质集、图层、三角面数与 UV 报告（JSON）
-& $tc info model.glb
-& $tc info builtin:material_ball
-
-# 2. 新建贴图工程（--sample 自动烘焙并应用智能材质）
-& $tc new model.glb project.tcraft --resolution 2048 --sample
-
-# 3. 烘焙网格贴图（Mesh Maps）
-& $tc bake project.tcraft -o project_baked.tcraft --resolution 2048
-
-# 4. 导出 PBR 贴图通道（默认：Document channels + Normal + AO）
-& $tc export project_baked.tcraft .\exported_maps --format png --size 2048
-
-# 5. 渲染 3D/2D 视口预览图（支持 --samples 路径追踪与 --cpu 软渲染）
-& $tc render project_baked.tcraft preview.png --size 1280x720 --view 3d --samples 32
-
-# 6. 查询可用引擎命令并执行单条或批量 JSON 脚本
-& $tc commands
-& $tc run project.tcraft <command-id> '{"key":"value"}' -o out.tcraft
-& $tc batch steps.json
-```
-
-## 支持的输入格式
-
-- 工程与网格：`.tcraft`、`.glb`、`.gltf`、`.fbx`、`.dae`、`.usd` / `.usda` / `.usdc` / `.usdz`、`.abc`、`.obj`、`.ply`、`.stl`
-- 内置测试模型：`builtin:material_ball`、`sphere`、`cube`、`rounded_cube`、`cylinder`、`torus`、`plane`、`crate`、`udim_plane`
+- **优先 MCP**：若当前会话已连接 `texturecraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
+- **无 MCP 走 CLI**：`D:\project_github\texturecraft\TextureCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\texturecraft\Start-TextureCraft.cmd`）。
+- **质量与避坑**：
+- 烘焙/改材质后用 `render` 导出 3D/2D 视口 PNG 确认贴图与 UV 无穿帮。

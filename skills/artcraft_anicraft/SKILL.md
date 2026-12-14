@@ -6,46 +6,7 @@ description: >-
 
 # artcraft_anicraft
 
-ArtCraft 纯 Rust 开源 2D 矢量动画编辑器（上游：[storytold/anicraft](https://github.com/storytold/anicraft)）。
-
-## 本机环境与入口（Windows）
-
-- **本地目录**：`D:\project_github\anicraft`
-- **推荐 CLI 入口**：`D:\project_github\anicraft\AniCraft-CLI.cmd`
-- **CLI 二进制**：`D:\project_github\anicraft\.local\runtime\anicraft-0.3.0-windows-x64-portable\anicraft-cli.exe`
-- **桌面 GUI 启动**：`D:\project_github\anicraft\Start-AniCraft.cmd`
-- **MCP 服务**：`AniCraft-CLI.cmd mcp`（stdio MCP 服务；若当前会话已接入 `anicraft` MCP 工具可优先直调）
-
-## 常用 CLI 命令
-
-```powershell
-$ac = "D:\project_github\anicraft\AniCraft-CLI.cmd"
-
-# 1. 新建空白动画文档、查看文档状态与解析旧版 Flash .fla 文件
-& $ac new anim.anicraft
-& $ac info anim.anicraft
-& $ac fla-dump legacy.fla
-
-# 2. 查询可用命令与全部导出格式（含插件）
-& $ac commands
-& $ac formats
-
-# 3. 执行单条命令或批量 JSON 动画脚本（[{cmd, params}, ...]）
-& $ac exec --help
-& $ac run --help
-
-# 4. 渲染单帧 PNG 或指定帧范围 PNG 序列（注意命令行 --frame/--from/--to 为 1-based）
-& $ac render anim.anicraft --frame 1 --out frame1.png
-& $ac render-seq anim.anicraft --from 1 --to 24 --out .\frames
-
-# 5. 导出动图（GIF / 全彩透明 APNG / 无损透明 WebP）或通用格式
-& $ac gif anim.anicraft out.gif
-& $ac apng anim.anicraft out.png
-& $ac webp anim.anicraft out.webp
-& $ac export --help
-```
-
-## 注意事项
-
-- **帧号基准差异**：命令行参数（`--frame`、`--from`、`--to`）是 **1-based**（从第 1 帧开始，和时间轴一致）；而 JSON 命令参数与脚本内部的帧号是 **0-based**（从 0 开始），写脚本时注意换算。
-- 导出动图前建议先用 `render` 抽帧确认透明通道与构图无误。
+- **优先 MCP**：若当前会话已连接 `anicraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
+- **无 MCP 走 CLI**：`D:\project_github\anicraft\AniCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\anicraft\Start-AniCraft.cmd`）。
+- **质量与避坑**：
+- **易错点**：命令行 `--frame`/`--from`/`--to` 为 **1-based**，而 JSON 脚本参数内部帧号为 **0-based**；导出动图前先 `render` 抽帧确认透明通道。

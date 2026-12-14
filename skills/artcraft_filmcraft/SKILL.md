@@ -6,46 +6,7 @@ description: >-
 
 # artcraft_filmcraft
 
-ArtCraft 纯 Rust 专业非线性视频剪辑、调色与音频后期套件（上游：[storytold/filmcraft](https://github.com/storytold/filmcraft)）。
-
-## 本机环境与入口（Windows）
-
-- **本地目录**：`D:\project_github\filmcraft`
-- **推荐 CLI 入口**（自动传入 `--data-dir .local\data`）：`D:\project_github\filmcraft\FilmCraft-CLI.cmd`
-- **CLI 二进制**：`D:\project_github\filmcraft\.local\runtime\filmcraft-0.17.1-windows-x64-portable\filmcraft-cli.exe`
-- **桌面 GUI 启动**：`D:\project_github\filmcraft\Start-FilmCraft.cmd`
-- **MCP 服务**：`FilmCraft-CLI.cmd mcp`（支持 `--bridge 127.0.0.1:PORT` 控制已打开的 `filmcraft --control PORT`；若当前会话已接入 `filmcraft` MCP 工具可优先直调）
-
-## 常用 CLI 命令
-
-```powershell
-$fc = "D:\project_github\filmcraft\FilmCraft-CLI.cmd"
-
-# 1. 探测视频/音频/图片序列元数据（JSON）
-& $fc probe clip.mp4
-
-# 2. 查看工程结构与当前序列，或用内置 Demo 试跑
-& $fc --project edit.fcproj inspect
-& $fc --demo inspect sequence
-
-# 3. 检索可用剪辑命令与参数定义
-& $fc commands --json
-& $fc describe timeline.razor
-
-# 4. 无头执行单条或批量 JSONL 剪辑脚本并保存
-& $fc --project edit.fcproj --save exec timeline.razor seconds=3.5
-& $fc --project edit.fcproj --save run edits.jsonl
-
-# 5. 渲染指定秒数的单帧 PNG（快速视觉验收剪辑与调色效果）
-& $fc --project edit.fcproj render --seconds 12.5 --out preview.png --scale 0.5
-
-# 6. 查看导出预设并导出成片（h264/hevc/prores/dnxhr/gif/png/wav/aac 等）
-& $fc export --list-presets
-& $fc --project edit.fcproj export final.mp4 --format h264 --quality 85
-& $fc --project edit.fcproj export clip.gif --start 2.0 --end 6.0 --scale 0.5 --no-audio
-```
-
-## 注意事项
-
-- 退出码 `1` 可能是命令失败，也可能是素材离线（`offlineMedia`）——若明确接受占位帧才加 `--allow-offline`。
-- 复杂剪辑前先用 `commands` / `describe <id>` 确认参数字段，导出前先用 `render --seconds ...` 抽帧确认画面正常。
+- **优先 MCP**：若当前会话已连接 `filmcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
+- **无 MCP 走 CLI**：`D:\project_github\filmcraft\FilmCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\filmcraft\Start-FilmCraft.cmd`）。
+- **质量与避坑**：
+- 导出前先用 `render --seconds S --out preview.png` 抽帧确认画面；退出码 `1` 可能是离线素材（`offlineMedia`），仅明确接受占位帧时才加 `--allow-offline`。

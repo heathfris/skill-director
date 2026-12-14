@@ -12,6 +12,7 @@
     [switch]$Sync,
     [switch]$GenReadme,
     [switch]$Push,
+    [switch]$PR,
     [switch]$NoCommit,
     [switch]$NoSync,
     [switch]$SkipEngineCheck,
@@ -80,7 +81,24 @@ function Invoke-Git {
 }
 
 function Invoke-GitPush {
-    if (-not $Push) { return }
+    param([string]$PrTitle = "chore(skills): automated skill-director update")
+    if (-not $Push -and -not $PR) { return }
+    if ($PR) {
+        $branch = (& (Get-GitExe) -C $repoRoot rev-parse --abbrev-ref HEAD).Trim()
+        if ($branch -eq "main" -or $branch -eq "master") {
+            $newBranch = "chore/director-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+            Invoke-Git -GitArgs @("checkout", "-b", $newBranch) | Out-Null
+            $branch = $newBranch
+        }
+        Write-Output "=== PUSHING BRANCH $branch & OPENING GITHUB PR ==="
+        Invoke-Git -GitArgs @("push", "-u", "origin", $branch) | ForEach-Object { Write-Output $_ }
+        if ($ghCmd) {
+            & $ghCmd.Source pr create --base main --head $branch --title $PrTitle --body "Automated PR created by ``one_skill-director``. Review diff and merge (or Revert PR anytime on GitHub)."
+        } else {
+            Write-Warning "gh CLI not found; pushed branch '$branch' — open PR manually on GitHub."
+        }
+        return
+    }
     Write-Output "=== PUSHING TO ORIGIN ==="
     try {
         Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
@@ -243,15 +261,14 @@ function Build-Readme {
     [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明)")
     [void]$sb.AppendLine("│   └── ...                   (统一命名：<series>_<kebab-case>)")
     [void]$sb.AppendLine("├── upstream/                 (上游 GitHub 原版，一字不改，Agent 不直接扫描)")
-    [void]$sb.AppendLine("├── RULES.md                  (跨 Agent 通用命名与维护规范)")
+    [void]$sb.AppendLine("├── tests/                    (lint.ps1 + director.Tests.ps1，PR CI 自动门禁)")
     [void]$sb.AppendLine("└── sync-agents.ps1           (一键同步至 Antigravity / Codex / Alma)")
     [void]$sb.AppendLine('```')
     [void]$sb.AppendLine("")
-    [void]$sb.AppendLine("## 命名规范")
+    [void]$sb.AppendLine("## 命名与门禁")
     [void]$sb.AppendLine("")
-    [void]$sb.AppendLine('- 统一采用全小写格式：**`<series>_<skill-name>`**（正则：`^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$`）')
-    [void]$sb.AppendLine('- **系列名与技能名之间**用下划线 `_`；**技能名内部多词**用连字符 `-`（如 `one_rea`、`one_game-anything`、`kkkk_storage-analyzer`）')
-    [void]$sb.AppendLine("- 完整规则见 [RULES.md](RULES.md)。")
+    [void]$sb.AppendLine('- 全小写格式：**`<series>_<skill-name>`**（由 `tests/lint.ps1` 与 GitHub Actions CI 强制校验，外部艺名壳严禁掺杂 CLI 代码块干扰 MCP）')
+    [void]$sb.AppendLine('- 所有变更推荐加 `-PR` 走 **GitHub Pull Request**，便于审阅与一键 Revert。')
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine("## Skill 目录总览")
     [void]$sb.AppendLine("")
@@ -345,9 +362,13 @@ function Build-Readme {
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -CheckOnly')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Doctor')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 2. 并发拉取上游更新（仅更新 upstream/，不动艺名壳，自动提交并推上 GitHub）')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Push')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -Push')
+    [void]$sb.AppendLine('# 2. 并发拉取上游更新（仅更新 upstream/，不动艺名壳；加 -PR 走 GitHub PR 审核与一键撤回）')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -PR')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -PR')
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('# 3. 运行本地门禁校验（与 GitHub Actions CI 一致）')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "tests\lint.ps1"')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "tests\director.Tests.ps1"')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 3. 一键新建本地 skill 或拉取 GitHub 外部 skill 建艺名壳并入库')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_demo -Summary "简介" -Push')
