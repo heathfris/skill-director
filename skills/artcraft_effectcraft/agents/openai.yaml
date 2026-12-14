@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_effectcraft"
+  short_description: "纯 Rust 动态图形与视觉特效合成工具（After Effects 替代）：支持多图层合成、关键帧、308 种特效、表达式、3D 摄像机、AE 风格 .jsx 脚本、单帧预览及多格式视频/GIF 渲染"

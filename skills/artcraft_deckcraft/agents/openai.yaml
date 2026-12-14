@@ -1,0 +1,3 @@
+interface:
+  display_name: "artcraft_deckcraft"
+  short_description: "纯 Rust 现代演示文稿与幻灯片工具（PowerPoint 替代）：支持 .deckcraft/.pptx 读写与格式转换、命令行批量建页编辑、幻灯片与转场动画 PNG 预览渲染及 MCP 驱动"

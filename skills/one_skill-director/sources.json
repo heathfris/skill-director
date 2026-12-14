@@ -117,6 +117,36 @@
         "verify": "D:\\project_github\\craft-anything\\CraftAnything-CLI.cmd --version",
         "install": "从 https://github.com/storytold/craft-anything 获取仓库与 Windows 便携版放入 D:\\project_github\\craft-anything"
       }
+    },
+    "artcraft_effectcraft": {
+      "series": "artcraft",
+      "summary": "纯 Rust 动态图形与视觉特效合成工具（After Effects 替代）：支持多图层合成、关键帧、308 种特效、表达式、3D 摄像机、AE 风格 .jsx 脚本、单帧预览及多格式视频/GIF 渲染",
+      "runtime": {
+        "dir": "D:\\project_github\\effectcraft",
+        "requires": "EffectCraft Windows 便携版（v0.26.0，含 effectcraft-cli.exe）",
+        "verify": "D:\\project_github\\effectcraft\\EffectCraft-CLI.cmd --version",
+        "install": "从 https://github.com/storytold/effectcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\effectcraft\\.local\\runtime\\"
+      }
+    },
+    "artcraft_anicraft": {
+      "series": "artcraft",
+      "summary": "纯 Rust 2D 矢量与逐帧动画工具（Adobe Animate 替代）：支持新建与脚本编辑动画、解析旧版 Flash .fla、渲染帧序列 PNG 及直接导出无损透明 GIF/APNG/WebP 动图",
+      "runtime": {
+        "dir": "D:\\project_github\\anicraft",
+        "requires": "AniCraft Windows 便携版（v0.3.0，含 anicraft-cli.exe）",
+        "verify": "D:\\project_github\\anicraft\\AniCraft-CLI.cmd --version",
+        "install": "从 https://github.com/storytold/anicraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\anicraft\\.local\\runtime\\"
+      }
+    },
+    "artcraft_deckcraft": {
+      "series": "artcraft",
+      "summary": "纯 Rust 现代演示文稿与幻灯片工具（PowerPoint 替代）：支持 .deckcraft/.pptx 读写与格式转换、命令行批量建页编辑、幻灯片与转场动画 PNG 预览渲染及 MCP 驱动",
+      "runtime": {
+        "dir": "D:\\project_github\\deckcraft",
+        "requires": "DeckCraft Windows 便携版（v0.20.0，含 deckcraft-cli.exe）",
+        "verify": "D:\\project_github\\deckcraft\\DeckCraft-CLI.cmd --version",
+        "install": "从 https://github.com/storytold/deckcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\deckcraft\\.local\\runtime\\"
+      }
     }
   },
   "external_skills": {
