@@ -1,7 +1,7 @@
 ---
 name: one_skill-director
 description: >-
-  Skill 统一总管（Git 总仓 + 纯净艺名壳 + 多 Agent 同步 + GitHub PR 流程）。支持系列命名校验（<series>_<kebab-case>）、一键入库（-Add）、上游并发更新（-Update）、改名（-Rename）、下架（-Remove）、回退（-Rollback）、引擎实跑体检（-Doctor）与 PR 提交（-PR）。当用户说「更新/检查/回退/改名/下架/同步/新建 skill」或「/one_skill-director」时使用。
+  Skill 统一总管（Git 总仓 + 纯净艺名壳 + 多 Agent 同步 + GitHub PR 流程）。支持系列命名校验（<series>_<kebab-case>）、一键入库（-Add）、上游并发更新（-Update）、改名（-Rename）、下架（-Remove）、回退（-Rollback）、引擎实跑体检（-Doctor）与自动 PR 发布。当用户说「更新/检查/回退/改名/下架/同步/新建 skill」或「/one_skill-director」时使用。
 ---
 
 # one_skill-director

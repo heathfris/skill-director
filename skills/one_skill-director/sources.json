@@ -1,7 +1,6 @@
 {
   "version": 2,
   "architecture": "wrapper-upstream-git",
-  "git_exe": "F:\\Backend\\Git\\Git\\cmd\\git.exe",
   "series": {
     "one": {
       "title": "个人系列 (one)",
@@ -40,9 +39,11 @@
     },
     "one_video-down": {
       "series": "one",
-      "summary": "基于本地 yt-dlp（D:\\project_github\\yt-dlp）下载 YouTube、B 站等最高画质视频并自动合并音视频",
+      "summary": "基于本地 yt-dlp 下载 YouTube（油管）、B站等最高画质视频并自动合并音视频，支持提取音频（Download videos/audio via yt-dlp）",
       "runtime": {
         "dir": "D:\\project_github\\yt-dlp",
+        "version": "2026.12.12",
+        "release_repo": "yt-dlp/yt-dlp",
         "requires": "yt-dlp + ffmpeg",
         "verify": "D:\\project_github\\yt-dlp\\yt-dlp.exe --version",
         "install": "将便携版 yt-dlp.exe 与 ffmpeg 放入 D:\\project_github\\yt-dlp（或在官网下载 Release）"
@@ -57,7 +58,7 @@
         "release_repo": "storytold/wordcraft",
         "requires": "WordCraft Windows 便携版（v0.15.2，含 wordcraft-cli.exe）",
         "verify": "D:\\project_github\\wordcraft\\WordCraft-CLI.cmd --version",
-        "install": "从 https://github.com/storytold/wordcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\wordcraft"
+        "install": "从 https://github.com/storytold/wordcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\wordcraft\\.local\\runtime\\"
       }
     },
     "artcraft_gridcraft": {
@@ -69,7 +70,7 @@
         "release_repo": "storytold/gridcraft",
         "requires": "GridCraft Windows 便携版（v0.16.1，含 gridcraft-cli.exe）",
         "verify": "D:\\project_github\\gridcraft\\GridCraft-CLI.cmd version",
-        "install": "从 https://github.com/storytold/gridcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\gridcraft"
+        "install": "从 https://github.com/storytold/gridcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\gridcraft\\.local\\runtime\\"
       }
     },
     "artcraft_filmcraft": {
@@ -81,7 +82,7 @@
         "release_repo": "storytold/filmcraft",
         "requires": "FilmCraft Windows 便携版（v0.17.1，含 filmcraft-cli.exe）",
         "verify": "D:\\project_github\\filmcraft\\FilmCraft-CLI.cmd --version",
-        "install": "从 https://github.com/storytold/filmcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\filmcraft"
+        "install": "从 https://github.com/storytold/filmcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\filmcraft\\.local\\runtime\\"
       }
     },
     "artcraft_soundcraft": {
@@ -93,7 +94,7 @@
         "release_repo": "storytold/soundcraft",
         "requires": "SoundCraft Windows 便携版（v0.17.1，含 soundcraft-cli.exe）",
         "verify": "D:\\project_github\\soundcraft\\SoundCraft-CLI.cmd --version",
-        "install": "从 https://github.com/storytold/soundcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\soundcraft"
+        "install": "从 https://github.com/storytold/soundcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\soundcraft\\.local\\runtime\\"
       }
     },
     "artcraft_texturecraft": {
@@ -105,7 +106,7 @@
         "release_repo": "storytold/texturecraft",
         "requires": "TextureCraft Windows 便携版（v0.3.2，含 texturecraft-cli.exe）",
         "verify": "D:\\project_github\\texturecraft\\TextureCraft-CLI.cmd --version",
-        "install": "从 https://github.com/storytold/texturecraft 获取仓库与 Windows 便携版放入 D:\\project_github\\texturecraft"
+        "install": "从 https://github.com/storytold/texturecraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\texturecraft\\.local\\runtime\\"
       }
     },
     "artcraft_cadcraft": {

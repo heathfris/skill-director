@@ -7,6 +7,5 @@ description: >-
 # artcraft_gridcraft
 
 - **优先 MCP**：若当前会话已连接 `gridcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
-- **无 MCP 走 CLI**：`D:\project_github\gridcraft\GridCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\gridcraft\Start-GridCraft.cmd`）。
-- **质量与避坑**：
-- 修改公式后必须运行 `check` 验证缓存值与 XLSX 往返保真，并用 `cat` 或导出 PDF 核对结果。
+- **无 MCP 走 CLI**：`D:\project_github\gridcraft\GridCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` 查询；桌面端：`D:\project_github\gridcraft\Start-GridCraft.cmd`）。
+- **质量与避坑**：修改公式后必须运行 `check` 验证缓存值与 XLSX 往返保真，并用 `cat` 或导出 PDF 核对结果。

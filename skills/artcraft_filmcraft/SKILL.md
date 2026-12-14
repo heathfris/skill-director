@@ -8,5 +8,4 @@ description: >-
 
 - **优先 MCP**：若当前会话已连接 `filmcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
 - **无 MCP 走 CLI**：`D:\project_github\filmcraft\FilmCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\filmcraft\Start-FilmCraft.cmd`）。
-- **质量与避坑**：
-- 导出前先用 `render --seconds S --out preview.png` 抽帧确认画面；退出码 `1` 可能是离线素材（`offlineMedia`），仅明确接受占位帧时才加 `--allow-offline`。
+- **质量与避坑**：导出前先用 `render --seconds S --out preview.png` 抽帧确认画面；退出码 `1` 可能是离线素材（`offlineMedia`），仅明确接受占位帧时才加 `--allow-offline`。

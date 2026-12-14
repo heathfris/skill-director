@@ -7,6 +7,5 @@ description: >-
 # artcraft_effectcraft
 
 - **优先 MCP**：若当前会话已连接 `effectcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
-- **无 MCP 走 CLI**：`D:\project_github\effectcraft\EffectCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\effectcraft\Start-EffectCraft.cmd`）。
-- **质量与避坑**：
-- 支持 AE 风格 `.jsx` 脚本与表达式；全片 `render` 前必须先用 `render-frame` 抽关键帧 PNG 验收。
+- **无 MCP 走 CLI**：`D:\project_github\effectcraft\EffectCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` 查询；桌面端：`D:\project_github\effectcraft\Start-EffectCraft.cmd`）。
+- **质量与避坑**：支持 AE 风格 `.jsx` 脚本与表达式；全片 `render` 前必须先用 `render-frame` 抽关键帧 PNG 验收。

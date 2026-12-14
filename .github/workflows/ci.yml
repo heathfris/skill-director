@@ -5,10 +5,19 @@ on:
     branches: [ main ]
   push:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-test:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,8 +26,12 @@ jobs:
 
       - name: Run Linter
         shell: pwsh
-        run: pwsh -NoProfile -File tests/lint.ps1
+        run: '& ./tests/lint.ps1'
+
+      - name: Dry-Run Agent Sync
+        shell: pwsh
+        run: '& ./sync-agents.ps1 -DryRun'
 
       - name: Run Behavioral Tests
         shell: pwsh
-        run: pwsh -NoProfile -File tests/director.Tests.ps1
+        run: '& ./tests/director.Tests.ps1'

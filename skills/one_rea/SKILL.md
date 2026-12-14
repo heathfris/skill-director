@@ -15,4 +15,4 @@ metadata:
 - **原版目录**：`D:\project_vibecoding\121326_skill-director\upstream\morluto__rea\reverse-engineer-anything`
 <!-- UPSTREAM_ENTRY_END -->
 
-> 保持纯净指针：优先使用当前会话已连接的 `rea` MCP 默认工具与 Schema；无 MCP 时再使用 PATH 中的 `rea` CLI（引擎位于 `D:\project_github\rea`）。
+> 保持纯净指针：优先使用当前会话已连接的 `rea` MCP 默认工具与 Schema；无 MCP 时再使用 PATH 中的 `rea` CLI（引擎位于 `D:\project_github\rea`）。原版文档内的相对路径（如 `references/...`）均以「原版目录」为准解析。

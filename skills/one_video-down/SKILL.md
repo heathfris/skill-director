@@ -1,11 +1,12 @@
 ---
 name: one_video-down
 description: >-
+  使用本地 yt-dlp（D:\project_github\yt-dlp）下载 YouTube（油管）、B站等平台视频并自动合并最高画质音视频，支持提取音频。
   Download videos using the local yt-dlp setup at D:\project_github\yt-dlp.
-  Use whenever the user asks to download a video, save a video from a URL, or
-  extract video/audio from YouTube, Bilibili, or other supported sites. Defaults
-  to the highest available quality and automatically merges separate video and
-  audio streams into a single file.
+  Use whenever the user says「下载视频」「保存视频」「下载油管/YouTube/B站视频」「提取音频」or asks to
+  download a video, save a video from a URL, or extract video/audio from YouTube,
+  Bilibili, or other supported sites. Defaults to the highest available quality
+  and automatically merges separate video and audio streams into a single file.
 ---
 
 # One Video Down (`yt-dlp`)

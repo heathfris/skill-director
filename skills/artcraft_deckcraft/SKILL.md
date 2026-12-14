@@ -8,5 +8,4 @@ description: >-
 
 - **优先 MCP**：若当前会话已连接 `deckcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
 - **无 MCP 走 CLI**：`D:\project_github\deckcraft\DeckCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\deckcraft\Start-DeckCraft.cmd`）。
-- **质量与避坑**：
-- 生成或修改 `.pptx`/`.deckcraft` 后必须用 `render` 导出每页 PNG 检查文字溢出与遮挡再交付。
+- **质量与避坑**：生成或修改 `.pptx`/`.deckcraft` 后必须用 `render` 导出每页 PNG 检查文字溢出与遮挡再交付。

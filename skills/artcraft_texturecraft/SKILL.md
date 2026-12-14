@@ -7,6 +7,5 @@ description: >-
 # artcraft_texturecraft
 
 - **优先 MCP**：若当前会话已连接 `texturecraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
-- **无 MCP 走 CLI**：`D:\project_github\texturecraft\TextureCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\texturecraft\Start-TextureCraft.cmd`）。
-- **质量与避坑**：
-- 烘焙/改材质后用 `render` 导出 3D/2D 视口 PNG 确认贴图与 UV 无穿帮。
+- **无 MCP 走 CLI**：`D:\project_github\texturecraft\TextureCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` 查询；桌面端：`D:\project_github\texturecraft\Start-TextureCraft.cmd`）。
+- **质量与避坑**：烘焙/改材质后用 `render` 导出 3D/2D 视口 PNG 确认贴图与 UV 无穿帮。

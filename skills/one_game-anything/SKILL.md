@@ -15,4 +15,4 @@ metadata:
 - **原版目录**：`D:\project_vibecoding\121326_skill-director\upstream\HKUDS__Game-Anything\game-anything`
 <!-- UPSTREAM_ENTRY_END -->
 
-> 本地完整仓库与 36 个子技能位于 `D:\project_github\Game-Anything`（CLI：`node harness/cli/ga.mjs`）。
+> 本地完整仓库与 35 个子技能位于 `D:\project_github\Game-Anything`（CLI：`node harness/cli/ga.mjs`）。原版文档内的相对路径（如 `references/...`）均以「原版目录」为准解析。
