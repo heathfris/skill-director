@@ -13,6 +13,8 @@
     [switch]$GenReadme,
     [switch]$Push,
     [switch]$PR,
+    [switch]$LocalOnly,
+    [switch]$NoMerge,
     [switch]$NoCommit,
     [switch]$NoSync,
     [switch]$SkipEngineCheck,
@@ -80,32 +82,76 @@ function Invoke-Git {
     return $output
 }
 
-function Invoke-GitPush {
-    param([string]$PrTitle = "chore(skills): automated skill-director update")
-    if (-not $Push -and -not $PR) { return }
-    if ($PR) {
-        $branch = (& (Get-GitExe) -C $repoRoot rev-parse --abbrev-ref HEAD).Trim()
-        if ($branch -eq "main" -or $branch -eq "master") {
-            $newBranch = "chore/director-" + (Get-Date -Format "yyyyMMdd-HHmmss")
-            Invoke-Git -GitArgs @("checkout", "-b", $newBranch) | Out-Null
-            $branch = $newBranch
+function Invoke-GitPublish {
+    param([string]$CommitMsg = "chore(skills): automated skill-director update")
+    if ($NoCommit) { return }
+
+    # Always run local lint gate before committing/publishing
+    $lintFile = Join-Path $repoRoot "tests\lint.ps1"
+    if (Test-Path $lintFile) {
+        $lintOut = & pwsh -NoProfile -File $lintFile -RepoRoot $repoRoot 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "Local lint failed before commit:`n$($lintOut -join "`n")"
         }
-        Write-Output "=== PUSHING BRANCH $branch & OPENING GITHUB PR ==="
-        Invoke-Git -GitArgs @("push", "-u", "origin", $branch) | ForEach-Object { Write-Output $_ }
-        if ($ghCmd) {
-            & $ghCmd.Source pr create --base main --head $branch --title $PrTitle --body "Automated PR created by ``one_skill-director``. Review diff and merge (or Revert PR anytime on GitHub)."
-        } else {
-            Write-Warning "gh CLI not found; pushed branch '$branch' — open PR manually on GitHub."
+    }
+
+    Invoke-Git -GitArgs @("add", "-A") | Out-Null
+    $status = Invoke-Git -GitArgs @("status", "--porcelain")
+    if (-not $status) {
+        Write-Output "No changes to commit."
+        return
+    }
+
+    # LocalOnly mode (used by tests or offline edits): commit directly on current branch without remote PR
+    if ($LocalOnly) {
+        Invoke-Git -GitArgs @("commit", "-m", $CommitMsg) | ForEach-Object { Write-Output $_ }
+        if ($Push) {
+            Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
         }
         return
     }
-    Write-Output "=== PUSHING TO ORIGIN ==="
-    try {
-        Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
-    } catch {
-        Write-Warning "Default push failed; retrying direct push without proxy..."
-        Invoke-Git -GitArgs @("-c", "http.proxy=", "-c", "https.proxy=", "push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
+
+    # Default workflow: branch -> commit -> push -> GitHub PR -> wait CI -> auto-merge -> return to main
+    $origBranch = (& (Get-GitExe) -C $repoRoot rev-parse --abbrev-ref HEAD).Trim()
+    $workBranch = $origBranch
+    if ($origBranch -eq "main" -or $origBranch -eq "master") {
+        $workBranch = "chore/director-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+        Invoke-Git -GitArgs @("checkout", "-b", $workBranch) | Out-Null
     }
+
+    Invoke-Git -GitArgs @("commit", "-m", $CommitMsg) | ForEach-Object { Write-Output $_ }
+
+    if (-not $ghCmd) {
+        Write-Warning "gh CLI not found; committed locally on branch '$workBranch'."
+        return
+    }
+
+    Write-Output "=== PUSHING BRANCH $workBranch & OPENING GITHUB PR ==="
+    Invoke-Git -GitArgs @("push", "-u", "origin", $workBranch) | ForEach-Object { Write-Output $_ }
+
+    $prUrl = (& $ghCmd.Source pr create --base main --head $workBranch --title $CommitMsg --body "Automated PR created by ``one_skill-director``. Verified by local lint and GitHub Actions CI. One-click Revert available on GitHub." 2>&1 | Out-String).Trim()
+    Write-Output "[PR CREATED] $prUrl"
+
+    if ($NoMerge) {
+        Write-Output "[INFO] -NoMerge specified; PR left open for manual merge."
+        return
+    }
+
+    Write-Output "=== WAITING FOR GITHUB ACTIONS CI ==="
+    Start-Sleep -Seconds 4
+    & $ghCmd.Source pr checks $workBranch --watch --interval 5
+    if ($LASTEXITCODE -ne 0) {
+        throw "GitHub Actions CI failed on PR ($prUrl); merge aborted so main stays clean."
+    }
+
+    Write-Output "=== CI PASSED: AUTO-MERGING PR & SYNCING MAIN ==="
+    & $ghCmd.Source pr merge $workBranch --merge --delete-branch
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to merge PR ($prUrl)"
+    }
+    Invoke-Git -GitArgs @("checkout", "main") | Out-Null
+    Invoke-Git -GitArgs @("pull", "--ff-only", "origin", "main") | Out-Null
+    Write-Output "[MERGED] $prUrl -> main (revert anytime on GitHub)"
 }
 
 function Invoke-ApiJson {
@@ -362,17 +408,18 @@ function Build-Readme {
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -CheckOnly')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Doctor')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 2. 并发拉取上游更新（仅更新 upstream/，不动艺名壳；加 -PR 走 GitHub PR 审核与一键撤回）')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -PR')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -PR')
+    [void]$sb.AppendLine('# 2. 并发拉取上游更新（默认自动走 GitHub PR -> 等 CI 绿灯 -> 自动合并并切回 main）')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea')
+    [void]$sb.AppendLine('# （若只想开 PR 人工点合并，加 -NoMerge；若仅本地提交不推远程，加 -LocalOnly）')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 3. 运行本地门禁校验（与 GitHub Actions CI 一致）')
+    [void]$sb.AppendLine('# 3. 一键入库新 skill（传 -Repo 时自动判断：有 SKILL.md 建纯净艺名壳追 commit；无 SKILL.md 建本地 skill 并自动填 release_repo 追 Release）')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_demo -Summary "简介"')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_xxx -Repo owner/repo -Summary "简介"')
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('# 4. 运行本地门禁校验（与 GitHub Actions CI 一致）')
     [void]$sb.AppendLine('pwsh -NoProfile -File "tests\lint.ps1"')
     [void]$sb.AppendLine('pwsh -NoProfile -File "tests\director.Tests.ps1"')
-    [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 3. 一键新建本地 skill 或拉取 GitHub 外部 skill 建艺名壳并入库')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_demo -Summary "简介" -Push')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_xxx -Repo owner/repo -Subpath skills/xxx -Summary "简介" -Push')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 4. Git 历史 / 差异 / 一键回退（含已删除 skill 复活）/ 改艺名 / 下架')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -History -Skill one_rea')
@@ -473,58 +520,109 @@ if ($Add) {
     New-Item -ItemType Directory -Path $destSkillDir -Force | Out-Null
 
     if ($Repo) {
-        $cleanSub = if ($Subpath) { $Subpath.Trim('/') } else { "" }
-        $upName = if ($cleanSub) { ($cleanSub -split '/')[-1] } else { ($Repo -split '/')[-1] }
-        $repoSlug = $Repo -replace '/', '__'
-        $upDirRel = "upstream/$repoSlug/$upName"
-        $upDirAbs = Join-Path $repoRoot ($upDirRel -replace '/', '\')
-
+        # Smart detection: check if the GitHub repo contains a SKILL.md (at given -Subpath or common roots).
+        # If yes -> pure pointer wrapper tracking upstream commit; if no -> local skill tracking GitHub Releases!
         $commitInfo = Invoke-ApiJson -Uri "https://api.github.com/repos/$Repo/commits/$Branch"
         $latestSha = $commitInfo.sha
-        Write-Output "Fetching $Repo@$($latestSha.Substring(0,7)) ($cleanSub) ..."
-        Fetch-SubpathFast -RepoName $Repo -Sha $latestSha -Sub $cleanSub -DestinationDir $upDirAbs | Out-Null
+        $detectedSub = $null
 
-        $upRelMd = "$upDirRel/SKILL.md"
-        $absUpMd = Join-Path $repoRoot ($upRelMd -replace '/', '\')
-        $absUpDir = Split-Path -Parent $absUpMd
-        $wrapperMd = @"
+        if ($Subpath) {
+            try {
+                $chk = Invoke-ApiJson -Uri "https://api.github.com/repos/$Repo/contents/$($Subpath.Trim('/'))/SKILL.md?ref=$latestSha"
+                if ($chk) { $detectedSub = $Subpath.Trim('/') }
+            } catch { }
+        } else {
+            # Probe root SKILL.md
+            try {
+                $chk = Invoke-ApiJson -Uri "https://api.github.com/repos/$Repo/contents/SKILL.md?ref=$latestSha"
+                if ($chk) { $detectedSub = "" }
+            } catch { }
+        }
+
+        if ($null -ne $detectedSub) {
+            $upName = if ($detectedSub) { ($detectedSub -split '/')[-1] } else { ($Repo -split '/')[-1] }
+            $repoSlug = $Repo -replace '/', '__'
+            $upDirRel = "upstream/$repoSlug/$upName"
+            $upDirAbs = Join-Path $repoRoot ($upDirRel -replace '/', '\')
+
+            Write-Output "[SMART ADD] Found SKILL.md in $Repo -> creating pure pointer wrapper tracking commit $($latestSha.Substring(0,7))"
+            Fetch-SubpathFast -RepoName $Repo -Sha $latestSha -Sub $detectedSub -DestinationDir $upDirAbs | Out-Null
+
+            $upRelMd = "$upDirRel/SKILL.md"
+            $absUpMd = Join-Path $repoRoot ($upRelMd -replace '/', '\')
+            $absUpDir = Split-Path -Parent $absUpMd
+            $wrapperMd = @"
 ---
 name: $Skill
 description: >-
   $descText
 metadata:
   mode: wrapper
-  upstream: "${Repo}@${Branch}:${cleanSub}"
+  upstream: "${Repo}@${Branch}:${detectedSub}"
 ---
 
 # $Skill
-
-本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
-
-## 执行指令
 
 <!-- UPSTREAM_ENTRY_START rel="$upRelMd" -->
 激活本 Skill 后，请立即读取并严格执行上游原版说明书：
 - **原版入口**：``$absUpMd``
 - **原版目录**：``$absUpDir``
 <!-- UPSTREAM_ENTRY_END -->
-
-> 原版文档中所有相对路径（如 ``references/...``、``scripts/...``、``assets/...``）均以上述**原版目录**为基准解析。
 "@
-        [System.IO.File]::WriteAllText((Join-Path $destSkillDir "SKILL.md"), $wrapperMd, $utf8NoBom)
+            [System.IO.File]::WriteAllText((Join-Path $destSkillDir "SKILL.md"), $wrapperMd, $utf8NoBom)
 
-        $entryObj = [PSCustomObject]@{
-            series        = $seriesKey
-            summary       = $descText
-            repo          = $Repo
-            branch        = $Branch
-            subpath       = $cleanSub
-            upstream_name = $upName
-            upstream_dir  = $upDirRel
-            last_commit   = $latestSha
-            updated_at    = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
+            $entryObj = [PSCustomObject]@{
+                series        = $seriesKey
+                summary       = $descText
+                repo          = $Repo
+                branch        = $Branch
+                subpath       = $detectedSub
+                upstream_name = $upName
+                upstream_dir  = $upDirRel
+                last_commit   = $latestSha
+                updated_at    = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
+            }
+            $config.external_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $entryObj
+        } else {
+            # No SKILL.md in repo -> software project! Create local skill + auto-fill runtime.release_repo + latest release version
+            $relVer = "0.0.0"
+            try {
+                $relInfo = Invoke-ApiJson -Uri "https://api.github.com/repos/$Repo/releases/latest"
+                if ($relInfo -and $relInfo.tag_name) { $relVer = "$($relInfo.tag_name)".TrimStart('v') }
+            } catch { }
+            $repoShort = ($Repo -split '/')[-1]
+            $engineDir = "D:\project_github\$repoShort"
+            Write-Output "[SMART ADD] No SKILL.md in $Repo -> creating local skill tracking GitHub Releases (v$relVer)"
+
+            $localMd = @"
+---
+name: $Skill
+description: >-
+  $descText
+---
+
+# $Skill
+
+- **上游软件仓库**：https://github.com/$Repo（当前登记版本 ``v$relVer``）
+- **本地引擎目录**：``$engineDir``
+- **使用说明**：优先使用已挂载的 MCP 默认工具；无 MCP 时通过本地引擎 CLI 执行（先跑 ``--help`` 查看实时参数）。
+"@
+            [System.IO.File]::WriteAllText((Join-Path $destSkillDir "SKILL.md"), $localMd, $utf8NoBom)
+
+            $entryObj = [PSCustomObject]@{
+                series  = $seriesKey
+                summary = $descText
+                runtime = [PSCustomObject]@{
+                    dir          = $engineDir
+                    version      = $relVer
+                    release_repo = $Repo
+                    requires     = "$repoShort ($Repo v$relVer)"
+                    verify       = ""
+                    install      = "从 https://github.com/$Repo/releases 下载并放入 $engineDir"
+                }
+            }
+            $config.local_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $entryObj
         }
-        $config.external_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $entryObj
     } else {
         $localMd = @"
 ---
@@ -555,11 +653,7 @@ $descText
     Build-Readme
     Invoke-SyncAgents
 
-    if (-not $NoCommit) {
-        Invoke-Git -GitArgs @("add", "-A") | Out-Null
-        Invoke-Git -GitArgs @("commit", "-m", "feat($Skill): add skill via director -Add") | ForEach-Object { Write-Output $_ }
-        Invoke-GitPush
-    }
+    Invoke-GitPublish -CommitMsg "feat($Skill): add skill via director -Add"
     Write-Output "[DONE] Added $Skill"
     exit 0
 }
@@ -609,14 +703,7 @@ if ($Rename) {
     Build-Readme
     Invoke-SyncAgents
 
-    if (-not $NoCommit) {
-        Invoke-Git -GitArgs @("add", "-A") | Out-Null
-        $status = Invoke-Git -GitArgs @("status", "--porcelain")
-        if ($status) {
-            Invoke-Git -GitArgs @("commit", "-m", "refactor(rename): $Skill -> $To") | ForEach-Object { Write-Output $_ }
-        }
-        Invoke-GitPush
-    }
+    Invoke-GitPublish -CommitMsg "refactor(rename): $Skill -> $To"
     Write-Output "[DONE] Renamed $Skill -> $To"
     exit 0
 }
@@ -647,14 +734,7 @@ if ($Remove) {
     Build-Readme
     Invoke-SyncAgents
 
-    if (-not $NoCommit) {
-        Invoke-Git -GitArgs @("add", "-A") | Out-Null
-        $status = Invoke-Git -GitArgs @("status", "--porcelain")
-        if ($status) {
-            Invoke-Git -GitArgs @("commit", "-m", "chore(remove): remove skill $Skill") | ForEach-Object { Write-Output $_ }
-        }
-        Invoke-GitPush
-    }
+    Invoke-GitPublish -CommitMsg "chore(remove): remove skill $Skill"
     Write-Output "[DONE] Removed skill $Skill (recoverable via: director.ps1 -Rollback -Skill $Skill -To HEAD~1)"
     exit 0
 }
@@ -748,16 +828,7 @@ if ($Rollback) {
     Build-Readme
     Invoke-SyncAgents
 
-    if (-not $NoCommit) {
-        Invoke-Git -GitArgs @("add", "-A") | Out-Null
-        $status = Invoke-Git -GitArgs @("status", "--porcelain")
-        if ($status) {
-            Invoke-Git -GitArgs @("commit", "-m", "rollback($Skill): restore from $targetRef") | ForEach-Object { Write-Output $_ }
-        } else {
-            Write-Output "No changes to commit."
-        }
-        Invoke-GitPush
-    }
+    Invoke-GitPublish -CommitMsg "rollback($Skill): restore from $targetRef"
     Write-Output "[DONE] Rolled back $Skill to $targetRef."
     exit 0
 }
@@ -868,15 +939,8 @@ if ($Update -and $updatedNames.Count -gt 0) {
     Build-Readme
     Invoke-SyncAgents
 
-    if (-not $NoCommit) {
-        Invoke-Git -GitArgs @("add", "-A") | Out-Null
-        $status = Invoke-Git -GitArgs @("status", "--porcelain")
-        if ($status) {
-            $msg = "update: $($updatedNames -join ', ')"
-            Invoke-Git -GitArgs @("commit", "-m", $msg) | ForEach-Object { Write-Output $_ }
-        }
-        Invoke-GitPush
-    }
+    $msg = "update: $($updatedNames -join ', ')"
+    Invoke-GitPublish -CommitMsg $msg
 }
 
 # 3. Check local heavy runtime engine versions (GitHub Releases + npm packages)

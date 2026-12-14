@@ -38,7 +38,7 @@ try {
 
     # Test 2: -Add local skill in synthetic collision-free series
     Write-Output "[TEST 2] director -Add local skill in synthetic series ..."
-    & pwsh -NoProfile -File $dirScript -Add -Skill "zzztest_json-check" -Summary "校验 JSON 文件语法" -NoSync | Out-Null
+    & pwsh -NoProfile -File $dirScript -Add -Skill "zzztest_json-check" -Summary "校验 JSON 文件语法" -NoSync -LocalOnly | Out-Null
     Assert-True ($LASTEXITCODE -eq 0) "-Add failed"
     Assert-True (Test-Path (Join-Path $tempDir "skills\zzztest_json-check\SKILL.md")) "Added SKILL.md missing"
     Assert-True (Test-Path (Join-Path $tempDir "skills\zzztest_json-check\agents\openai.yaml")) "Added openai.yaml missing"
@@ -47,7 +47,7 @@ try {
 
     # Test 3: -Rename skill
     Write-Output "[TEST 3] director -Rename zzztest_json-check -> zzztest_json-lint ..."
-    & pwsh -NoProfile -File $dirScript -Rename -Skill "zzztest_json-check" -To "zzztest_json-lint" -NoSync | Out-Null
+    & pwsh -NoProfile -File $dirScript -Rename -Skill "zzztest_json-check" -To "zzztest_json-lint" -NoSync -LocalOnly | Out-Null
     Assert-True ($LASTEXITCODE -eq 0) "-Rename failed"
     Assert-True (-not (Test-Path (Join-Path $tempDir "skills\zzztest_json-check"))) "Old folder still exists"
     Assert-True (Test-Path (Join-Path $tempDir "skills\zzztest_json-lint\SKILL.md")) "Renamed SKILL.md missing"
@@ -57,12 +57,12 @@ try {
     # Test 4: -Remove external skill & -Rollback resurrection
     Write-Output "[TEST 4] director -Remove one_unslop & -Rollback resurrection ..."
     $beforeDelSha = (& $gitExe -C $tempDir rev-parse HEAD).Trim()
-    & pwsh -NoProfile -File $dirScript -Remove -Skill "one_unslop" -NoSync | Out-Null
+    & pwsh -NoProfile -File $dirScript -Remove -Skill "one_unslop" -NoSync -LocalOnly | Out-Null
     Assert-True ($LASTEXITCODE -eq 0) "-Remove failed"
     Assert-True (-not (Test-Path (Join-Path $tempDir "skills\one_unslop"))) "Removed wrapper still exists"
     Assert-True (-not (Test-Path (Join-Path $tempDir "upstream\heydamir__unslop\unslop"))) "Removed upstream still exists"
 
-    & pwsh -NoProfile -File $dirScript -Rollback -Skill "one_unslop" -To $beforeDelSha -NoSync | Out-Null
+    & pwsh -NoProfile -File $dirScript -Rollback -Skill "one_unslop" -To $beforeDelSha -NoSync -LocalOnly | Out-Null
     Assert-True ($LASTEXITCODE -eq 0) "-Rollback resurrection failed"
     Assert-True (Test-Path (Join-Path $tempDir "skills\one_unslop\SKILL.md")) "Resurrected wrapper missing"
     Assert-True (Test-Path (Join-Path $tempDir "upstream\heydamir__unslop\unslop\SKILL.md")) "Resurrected upstream missing"
