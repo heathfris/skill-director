@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 param(
     [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
     [switch]$AllowBloatedWrappers
@@ -229,7 +229,7 @@ if ($config) {
                     Fail "$name : agents/openai.yaml missing indented quoted short_description"
                 } else {
                     $sdVal = $Matches[1]
-                    if ($sdVal -notmatch $yamlDqValRx) {
+                    if ($sdVal -cnotmatch $yamlDqValRx) {
                         Fail "$name : agents/openai.yaml short_description has invalid YAML double-quoted escaping or unescaped quotes"
                     } elseif ($entry.summary) {
                         $expectedSd = (("$($entry.summary)" -replace '[\r\n\t]+', ' ').Trim() -replace '\\', '\\' -replace '"', '\"')
@@ -242,11 +242,16 @@ if ($config) {
         }
     }
 
-    # 3. Orphan upstream/<repoSlug>/<skillDir> detection
+    # 3. Orphan upstream/<repoSlug>/<skillDir> (and empty top-level upstream/<repoSlug>) detection
     $upstreamRoot = Join-Path $RepoRoot "upstream"
     if (Test-Path -LiteralPath $upstreamRoot -PathType Container) {
         foreach ($repoDir in (Get-ChildItem -Path $upstreamRoot -Directory)) {
-            foreach ($skillDir in (Get-ChildItem -Path $repoDir.FullName -Directory)) {
+            $childDirs = @(Get-ChildItem -Path $repoDir.FullName -Directory)
+            if ($childDirs.Count -eq 0) {
+                Fail "Empty/orphan upstream repo directory 'upstream/$($repoDir.Name)' has no tracked skill subdirectories"
+                continue
+            }
+            foreach ($skillDir in $childDirs) {
                 $relDir = "upstream/$($repoDir.Name)/$($skillDir.Name)"
                 if (-not $trackedUpstreamDirs.Contains($relDir)) {
                     Fail "Orphan upstream directory '$relDir' is not referenced by any external_skills entry"

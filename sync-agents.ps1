@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 param(
     [string[]]$Agents,
     [switch]$DryRun,
@@ -113,7 +113,11 @@ function Copy-DirAtomic {
         }
         Move-Item -LiteralPath $tmpDir -Destination $DstDir -Force
         if ($movedOld) {
-            Remove-Item -LiteralPath $bakDir -Recurse -Force
+            try {
+                Remove-Item -LiteralPath $bakDir -Recurse -Force
+            } catch {
+                Write-Warning "Could not remove backup dir '$bakDir': $($_.Exception.Message)"
+            }
         }
     } catch {
         if (Get-PathItemNoFollow -Path $tmpDir) {
