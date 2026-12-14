@@ -6,43 +6,7 @@ description: >-
 
 # artcraft_soundcraft
 
-ArtCraft 纯 Rust 数字音频工作站（DAW），支持多轨录音、剪辑、MIDI 与混音（上游：[storytold/soundcraft](https://github.com/storytold/soundcraft)）。
-
-## 本机环境与入口（Windows）
-
-- **本地目录**：`D:\project_github\soundcraft`
-- **推荐 CLI 入口**（自动配置 `SOUNDCRAFT_CONFIG_DIR`）：`D:\project_github\soundcraft\SoundCraft-CLI.cmd`
-- **CLI 二进制**：`D:\project_github\soundcraft\.local\runtime\soundcraft-0.17.1-windows-x64-portable\soundcraft-cli.exe`
-- **桌面 GUI 启动**：`D:\project_github\soundcraft\Start-SoundCraft.cmd`
-- **MCP 服务**：`SoundCraft-CLI.cmd mcp`（若当前会话已接入 `soundcraft` MCP 工具可优先直调）
-
-## 常用 CLI 命令
-
-```powershell
-$sc = "D:\project_github\soundcraft\SoundCraft-CLI.cmd"
-
-# 1. 查看音频文件格式或 .scraft 工程摘要（JSON）
-& $sc info audio.wav
-& $sc info project.scraft
-
-# 2. 音频转换：重采样、修改位深、响度归一化（具体参数先看 convert --help）
-& $sc convert --help
-& $sc convert input.wav output.wav
-
-# 3. 查询所有内置音频效果插件与引擎命令详情
-& $sc plugins
-& $sc commands
-& $sc describe <command-id>
-
-# 4. 在新建 / Demo / 已有工程上执行引擎命令或批处理脚本（每行 `ID JSON`）
-& $sc run --help
-& $sc script mix_steps.txt
-
-# 5. 桥接控制正在运行的 SoundCraft 桌面端
-& $sc app --help
-```
-
-## 工作流建议
-
-- 执行 `convert`、`run`、`script` 前先用 `<subcommand> --help` 和 `commands` / `describe <id>` 查看精确参数，确保采样率、位深与输出路径符合要求。
-- 处理完成后用 `info <out>` 核对采样率、声道数、时长与位深。
+- **优先 MCP**：若当前会话已连接 `soundcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
+- **无 MCP 走 CLI**：`D:\project_github\soundcraft\SoundCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\soundcraft\Start-SoundCraft.cmd`）。
+- **质量与避坑**：
+- 音频处理后必须用 `info <out>` 核对采样率、声道数、时长与位深。

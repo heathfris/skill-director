@@ -6,46 +6,7 @@ description: >-
 
 # artcraft_gridcraft
 
-ArtCraft 纯 Rust 高性能电子表格套件（上游：[storytold/gridcraft](https://github.com/storytold/gridcraft)）。
-
-## 本机环境与入口（Windows）
-
-- **本地目录**：`D:\project_github\gridcraft`
-- **推荐 CLI 入口**：`D:\project_github\gridcraft\GridCraft-CLI.cmd`
-- **CLI 二进制**：`D:\project_github\gridcraft\.local\runtime\gridcraft-0.16.1-windows-x64-portable\gridcraft-cli.exe`
-- **桌面 GUI 启动**：`D:\project_github\gridcraft\Start-GridCraft.cmd`
-- **MCP 服务**：`GridCraft-CLI.cmd mcp`（支持 `--connect PORT` 桥接运行中的应用或 `--in FILE` 无头打开；若当前会话已接入 `gridcraft` MCP 工具可优先直调）
-
-## 常用 CLI 命令
-
-```powershell
-$gc = "D:\project_github\gridcraft\GridCraft-CLI.cmd"
-
-# 1. 查看工作簿信息（工作表、已用区域、表格、图表、命名区域）
-& $gc info report.xlsx --json
-
-# 2. 查看单元格内容或原始公式
-& $gc cat report.xlsx --sheet Sheet1 --range A1:F20
-& $gc cat report.xlsx --sheet Sheet1 --range A1:F20 --formulas
-
-# 3. 命令行实时计算公式（可独立计算，也可基于已有工作簿上下文）
-& $gc eval "=SUM(1,2,3)*10" --json
-& $gc eval "=SUM(B2:B50)" --in report.xlsx --sheet Sales --json
-
-# 4. 格式互转（按后缀自动识别：xlsx / csv / tsv / json / html / pdf）
-& $gc convert report.xlsx report.pdf --sheet Summary
-& $gc convert data.csv data.xlsx
-
-# 5. 公式缓存值与 XLSX 往返保真校验（发现差异退出码为 1）
-& $gc check report.xlsx --json
-
-# 6. 查询支持的命令与内置函数，并无头批量改表
-& $gc commands --json
-& $gc functions --search VLOOKUP --json
-& $gc run --in report.xlsx --script edits.jsonl --out report_out.xlsx --print A1:D10
-```
-
-## 工作流建议
-
-- 修改复杂公式表后，务必执行 `check` 校验重算结果，并用 `cat --range ...` 或 `convert ... out.pdf` 复核输出。
-- 批量编辑时先查 `commands --json` 确认准确 command ID 和参数结构，再编写 JSONL 脚本传给 `run --script`。
+- **优先 MCP**：若当前会话已连接 `gridcraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
+- **无 MCP 走 CLI**：`D:\project_github\gridcraft\GridCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\gridcraft\Start-GridCraft.cmd`）。
+- **质量与避坑**：
+- 修改公式后必须运行 `check` 验证缓存值与 XLSX 往返保真，并用 `cat` 或导出 PDF 核对结果。

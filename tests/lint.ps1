@@ -1,6 +1,6 @@
 param(
     [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
-    [switch]$StrictWrapperPurity
+    [switch]$AllowBloatedWrappers
 )
 
 $ErrorActionPreference = "Stop"
@@ -103,7 +103,7 @@ if ($config) {
                             Fail "$name : broken upstream target '$relUp'"
                         }
                     }
-                    if ($StrictWrapperPurity) {
+                    if (-not $AllowBloatedWrappers) {
                         # Pure pointer wrappers must not embed fenced CLI/shell blocks that could conflict with MCP defaults
                         $body = ($rawMd -replace '(?s)^---.*?---\s*', '')
                         if ($body -match '```(powershell|bash|sh|cmd)') {
