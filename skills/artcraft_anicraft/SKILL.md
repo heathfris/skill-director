@@ -7,6 +7,5 @@ description: >-
 # artcraft_anicraft
 
 - **优先 MCP**：若当前会话已连接 `anicraft` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
-- **无 MCP 走 CLI**：`D:\project_github\anicraft\AniCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\anicraft\Start-AniCraft.cmd`）。
-- **质量与避坑**：
-- **易错点**：命令行 `--frame`/`--from`/`--to` 为 **1-based**，而 JSON 脚本参数内部帧号为 **0-based**；导出动图前先 `render` 抽帧确认透明通道。
+- **无 MCP 走 CLI**：`D:\project_github\anicraft\AniCraft-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` 查询；桌面端：`D:\project_github\anicraft\Start-AniCraft.cmd`）。
+- **质量与避坑**：命令行 `--frame`/`--from`/`--to` 为 **1-based**，而 JSON 脚本参数内部帧号为 **0-based**；导出动图前先 `render` 抽帧确认透明通道。

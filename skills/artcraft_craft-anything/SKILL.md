@@ -7,6 +7,5 @@ description: >-
 # artcraft_craft-anything
 
 - **优先 MCP**：若当前会话已连接 `craft-anything` MCP，直接以服务端实时 Schema 为准调用，勿改动其默认配置。
-- **无 MCP 走 CLI**：`D:\project_github\craft-anything\CraftAnything-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` / `describe` 查询；桌面端：`D:\project_github\craft-anything\Start-CraftAnything.cmd`）。
-- **质量与避坑**：
-- 默认处于 Clean Room（净室模式），需要深读目标源码/字节码时必须先征得用户同意再切 `--deep`；结论须区分 Observed/Derived/Inferred 并附证据 ID（`ev_...`），绝不记录密钥或隐私。
+- **无 MCP 走 CLI**：`D:\project_github\craft-anything\CraftAnything-CLI.cmd`（完整子命令与实时参数用 `--help` / `commands` 查询；桌面端：`D:\project_github\craft-anything\Start-CraftAnything.cmd`）。
+- **质量与避坑**：默认处于 Clean Room（净室模式），需要深读目标源码/字节码时必须先征得用户同意再切 `--deep`；结论须区分 Observed/Derived/Inferred 并附证据 ID（`ev_...`），绝不记录密钥或隐私。
