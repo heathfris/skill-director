@@ -53,6 +53,8 @@
       "summary": "纯 Rust 文字处理与 Word 排版工具（Word 替代）：支持 .docx/.pdf/.md/.html/.tex 格式互转、提取文本与结构、渲染页面 PNG、无头批量排版及 Zotero 文献引用",
       "runtime": {
         "dir": "D:\\project_github\\wordcraft",
+        "version": "0.15.2",
+        "release_repo": "storytold/wordcraft",
         "requires": "WordCraft Windows 便携版（v0.15.2，含 wordcraft-cli.exe）",
         "verify": "D:\\project_github\\wordcraft\\WordCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/wordcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\wordcraft"
@@ -63,6 +65,8 @@
       "summary": "纯 Rust 高性能电子表格工具（Excel 替代）：支持 .xlsx/.csv/.json/.html/.pdf 互转、命令行实时公式求值、区域读取、重算保真校验及脚本批量改表",
       "runtime": {
         "dir": "D:\\project_github\\gridcraft",
+        "version": "0.16.1",
+        "release_repo": "storytold/gridcraft",
         "requires": "GridCraft Windows 便携版（v0.16.1，含 gridcraft-cli.exe）",
         "verify": "D:\\project_github\\gridcraft\\GridCraft-CLI.cmd version",
         "install": "从 https://github.com/storytold/gridcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\gridcraft"
@@ -70,9 +74,11 @@
     },
     "artcraft_filmcraft": {
       "series": "artcraft",
-      "summary": "纯 Rust 专业非线性视频剪辑与后期软件（Premiere 替代）：支持媒体探测、时间线脚本剪辑、任意秒单帧 PNG 渲染及 H.264/HEVC/ProRes/GIF/音频多格式导出",
+      "summary": "纯 Rust 专业非线性视频剪辑与后期软件（Premiere 替代，专攻多段视频剪辑/调色/导片；特效合成用 effectcraft，2D 矢量动图用 anicraft）",
       "runtime": {
         "dir": "D:\\project_github\\filmcraft",
+        "version": "0.17.1",
+        "release_repo": "storytold/filmcraft",
         "requires": "FilmCraft Windows 便携版（v0.17.1，含 filmcraft-cli.exe）",
         "verify": "D:\\project_github\\filmcraft\\FilmCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/filmcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\filmcraft"
@@ -83,6 +89,8 @@
       "summary": "纯 Rust 数字音频工作站 DAW（录音/MIDI/混音）：支持音频元数据探测、重采样/改位深/响度归一化、内置插件查询及多轨工程命令行批处理",
       "runtime": {
         "dir": "D:\\project_github\\soundcraft",
+        "version": "0.17.1",
+        "release_repo": "storytold/soundcraft",
         "requires": "SoundCraft Windows 便携版（v0.17.1，含 soundcraft-cli.exe）",
         "verify": "D:\\project_github\\soundcraft\\SoundCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/soundcraft 获取仓库与 Windows 便携版放入 D:\\project_github\\soundcraft"
@@ -93,6 +101,8 @@
       "summary": "纯 Rust 3D PBR 材质贴图绘制与烘焙工具（Substance Painter 替代）：支持 GLB/FBX/OBJ/USD 网格导入、法线/AO 贴图烘焙、PBR 通道导出与 3D 路径追踪渲染",
       "runtime": {
         "dir": "D:\\project_github\\texturecraft",
+        "version": "0.3.2",
+        "release_repo": "storytold/texturecraft",
         "requires": "TextureCraft Windows 便携版（v0.3.2，含 texturecraft-cli.exe）",
         "verify": "D:\\project_github\\texturecraft\\TextureCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/texturecraft 获取仓库与 Windows 便携版放入 D:\\project_github\\texturecraft"
@@ -103,6 +113,8 @@
       "summary": "纯 Rust 现代 2D/3D CAD 工程制图与建模工具（AutoCAD 替代）：支持 DXF/DWG/DWT 图纸信息解析、无头导出 SVG/PNG/PDF 及脚本自动绘图修改",
       "runtime": {
         "dir": "D:\\project_github\\cadcraft",
+        "version": "0.16.0",
+        "release_repo": "storytold/cadcraft",
         "requires": "CADCraft Windows 便携版（v0.16.0，含 cadcraft-cli.exe）",
         "verify": "D:\\project_github\\cadcraft\\cadcraft-cli.exe --version",
         "install": "将 CADCraft Windows 便携版（cadcraft.exe / cadcraft-cli.exe）放入 D:\\project_github\\cadcraft"
@@ -110,9 +122,11 @@
     },
     "artcraft_craft-anything": {
       "series": "artcraft",
-      "summary": "开源“净室”软件分析与复刻引擎：以证据驱动方式分析网站、应用、游戏或二进制的实现机制，生成调查报告并驱动编码 Agent 从零复刻与持续比对收敛",
+      "summary": "开源“净室”软件复刻引擎（偏重净室分析报告 + 驱动 Agent 从零复刻应用/网站/游戏；若只需深度逆向/反编译取证优先用 one_rea）",
       "runtime": {
         "dir": "D:\\project_github\\craft-anything",
+        "version": "0.4.0",
+        "release_repo": "storytold/craft-anything",
         "requires": "Craft Anything Windows 便携版（v0.4.0，含 craft-anything-cli.exe）",
         "verify": "D:\\project_github\\craft-anything\\CraftAnything-CLI.cmd --version",
         "install": "从 https://github.com/storytold/craft-anything 获取仓库与 Windows 便携版放入 D:\\project_github\\craft-anything"
@@ -120,9 +134,11 @@
     },
     "artcraft_effectcraft": {
       "series": "artcraft",
-      "summary": "纯 Rust 动态图形与视觉特效合成工具（After Effects 替代）：支持多图层合成、关键帧、308 种特效、表达式、3D 摄像机、AE 风格 .jsx 脚本、单帧预览及多格式视频/GIF 渲染",
+      "summary": "纯 Rust 动态图形与视觉特效合成工具（After Effects 替代，专攻特效合成/片头动效/表达式/3D 摄像机；多段剪辑用 filmcraft，2D 逐帧动图用 anicraft）",
       "runtime": {
         "dir": "D:\\project_github\\effectcraft",
+        "version": "0.26.0",
+        "release_repo": "storytold/effectcraft",
         "requires": "EffectCraft Windows 便携版（v0.26.0，含 effectcraft-cli.exe）",
         "verify": "D:\\project_github\\effectcraft\\EffectCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/effectcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\effectcraft\\.local\\runtime\\"
@@ -130,9 +146,11 @@
     },
     "artcraft_anicraft": {
       "series": "artcraft",
-      "summary": "纯 Rust 2D 矢量与逐帧动画工具（Adobe Animate 替代）：支持新建与脚本编辑动画、解析旧版 Flash .fla、渲染帧序列 PNG 及直接导出无损透明 GIF/APNG/WebP 动图",
+      "summary": "纯 Rust 2D 矢量与逐帧动画工具（Adobe Animate 替代，专攻 2D 矢量动画/解析 .fla/透明 GIF·APNG·WebP 动图；视频剪辑用 filmcraft，特效合成用 effectcraft）",
       "runtime": {
         "dir": "D:\\project_github\\anicraft",
+        "version": "0.3.0",
+        "release_repo": "storytold/anicraft",
         "requires": "AniCraft Windows 便携版（v0.3.0，含 anicraft-cli.exe）",
         "verify": "D:\\project_github\\anicraft\\AniCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/anicraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\anicraft\\.local\\runtime\\"
@@ -143,6 +161,8 @@
       "summary": "纯 Rust 现代演示文稿与幻灯片工具（PowerPoint 替代）：支持 .deckcraft/.pptx 读写与格式转换、命令行批量建页编辑、幻灯片与转场动画 PNG 预览渲染及 MCP 驱动",
       "runtime": {
         "dir": "D:\\project_github\\deckcraft",
+        "version": "0.20.0",
+        "release_repo": "storytold/deckcraft",
         "requires": "DeckCraft Windows 便携版（v0.20.0，含 deckcraft-cli.exe）",
         "verify": "D:\\project_github\\deckcraft\\DeckCraft-CLI.cmd --version",
         "install": "从 https://github.com/storytold/deckcraft/releases 下载 windows-x64-portable.zip 解压至 D:\\project_github\\deckcraft\\.local\\runtime\\"
@@ -152,7 +172,7 @@
   "external_skills": {
     "one_rea": {
       "series": "one",
-      "summary": "对原生二进制、Electron/ASAR、.NET、Android APK、固件及网站行为进行静态与运行时逆向取证分析",
+      "summary": "深度逆向工程与反编译取证工具（支持原生二进制/Electron·ASAR/.NET/APK/固件/Web 静态与运行时分析；若要净室复刻整个应用优先用 artcraft_craft-anything）",
       "repo": "morluto/rea",
       "branch": "main",
       "subpath": ".agents/skills/reverse-engineer-anything",
@@ -162,6 +182,8 @@
       "updated_at": "2026-12-13T22:56:39+08:00",
       "runtime": {
         "dir": "D:\\project_github\\rea",
+        "version": "7.1.0",
+        "npm_package": "rea-agents",
         "requires": "Node.js >=24.22.1 + rea-agents + MCP 配置",
         "verify": "rea --version",
         "install": "在 D:\\project_github\\rea 执行 npm install rea-agents@latest（需 Node 24.22.1+），配置 PATH 入口 rea.cmd 并在 mcp_config.json 注册 rea"

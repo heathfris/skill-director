@@ -22,39 +22,49 @@ description: >-
 
 核心脚本位于 [scripts/director.ps1](scripts/director.ps1)，清单位于 [sources.json](sources.json)。
 
-### 1. 只读体检、检查更新与本地引擎诊断
+### 1. 只读体检、检查更新与本地引擎实跑诊断
 ```powershell
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -CheckOnly
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Doctor
 ```
-`-CheckOnly` 检查命名合规、未登记 skill 与上游更新；`-Doctor` 检查大型工具型 skill 在 `D:\project_github\` 的引擎是否就绪（换新电脑时给出安装命令）。
+- `-CheckOnly` 同时检查：命名合规、总仓与三端（Antigravity/Codex/Alma）未纳管的野生 skill、外部 skill 上游提交，以及 ArtCraft 10 套件与 `rea-agents` 底层软件是否发了新 Release。
+- `-Doctor` 不仅检查本地引擎目录存在，还会实际执行各软件的 `verify` 命令验证能否正常运行。
 
-### 2. 更新外部 Skill（自动保壳 + 刷新 README + 同步 Agent + Git 提交，加 `-Push` 顺带推上 GitHub）
+### 2. 一键入库新 Skill（`-Add`，自动建壳/建本地、同步三端、提交并可选 `-Push`）
 ```powershell
-# 更新全部有新版本的外部 skill
+# 新建纯本地 skill
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Add -Skill one_demo -Summary "一句话中文简介" -Push
+
+# 从 GitHub 仓库拉取外部 skill 建艺名壳并入库
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Add -Skill one_xxx -Repo owner/repo -Subpath skills/xxx -Summary "一句话中文简介" -Push
+```
+
+### 3. 更新外部 Skill（8 线程并发拉取 + 自动保壳 + 刷新 README + 同步 Agent + Git 提交）
+```powershell
+# 更新全部有新版本的外部 skill 并自动推上 GitHub
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update -Push
 
 # 只更新单个 skill
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -Push
 ```
 
-### 3. 查看 Git 历史与差异
+### 4. 查看 Git 历史与差异
 ```powershell
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -History
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -History -Skill one_rea
 pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Diff -Skill one_rea
 ```
 
-### 4. 回退、改艺名与下架
+### 5. 回退（支持已删除 skill 一键复活）、改艺名与下架
 ```powershell
-# 一键回退到指定 commit（默认上一版，可加 -Push）
-pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit>
+# 一键回退到指定 commit（默认上一版，支持复活刚被 -Remove 删除的 skill）
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit> -Push
 
-# 一键改艺名（自动改目录、SKILL.md name、sources.json、README、同步各 Agent 并提交）
-pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old_name> -To <new_name>
+# 一键改艺名（自动改目录、SKILL.md name、sources.json、Codex yaml、README、同步各 Agent 并提交）
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old_name> -To <new_name> -Push
 
-# 一键下架 skill（自动清理同步目标，历史仍留在 Git 中可找回）
-pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name>
+# 一键下架 skill（自动清理三端同步目标，随时可用 -Rollback 从 Git 复活）
+pwsh -NoProfile -File "D:\project_vibecoding\121326_skill-director\skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name> -Push
 ```
 
 ### 5. 手动同步所有 Agent 或重生成 README

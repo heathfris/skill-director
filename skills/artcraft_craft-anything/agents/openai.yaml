@@ -1,3 +1,3 @@
 interface:
   display_name: "artcraft_craft-anything"
-  short_description: "开源“净室”软件分析与复刻引擎：以证据驱动方式分析网站、应用、游戏或二进制的实现机制，生成调查报告并驱动编码 Agent 从零复刻与持续比对收敛"
+  short_description: "开源“净室”软件复刻引擎（偏重净室分析报告 + 驱动 Agent 从零复刻应用/网站/游戏；若只需深度逆向/反编译取证优先用 one_rea）"

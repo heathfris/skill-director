@@ -1,6 +1,7 @@
 ﻿param(
     [switch]$CheckOnly,
     [switch]$Update,
+    [switch]$Add,
     [switch]$Force,
     [switch]$History,
     [switch]$Diff,
@@ -13,7 +14,12 @@
     [switch]$Push,
     [switch]$NoCommit,
     [switch]$NoSync,
+    [switch]$SkipEngineCheck,
     [string]$Skill,
+    [string]$Repo,
+    [string]$Subpath,
+    [string]$Branch = "main",
+    [string]$Summary,
     [string]$To,
     [string]$From,
     [int]$Limit = 15
@@ -79,8 +85,115 @@ function Invoke-GitPush {
     try {
         Invoke-Git -GitArgs @("push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
     } catch {
-        Write-Warning "Default push failed (possibly stale proxy); retrying direct push without proxy..."
+        Write-Warning "Default push failed; retrying direct push without proxy..."
         Invoke-Git -GitArgs @("-c", "http.proxy=", "-c", "https.proxy=", "push", "origin", "HEAD") | ForEach-Object { Write-Output $_ }
+    }
+}
+
+function Invoke-ApiJson {
+    param([string]$Uri)
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            return Invoke-RestMethod -Uri $Uri -Headers $headers -TimeoutSec 25
+        } catch {
+            if ($attempt -eq 3) { throw }
+            Start-Sleep -Seconds 1
+        }
+    }
+}
+
+function Resolve-TargetPath {
+    param([string]$RawPath)
+    if (-not $RawPath) { return $RawPath }
+    $expanded = $RawPath
+    if ($expanded -eq "~") {
+        $expanded = $HOME
+    } elseif ($expanded -match '^[~][/\\](.*)$') {
+        $expanded = Join-Path $HOME ($Matches[1] -replace '/', '\')
+    }
+    return [Environment]::ExpandEnvironmentVariables($expanded)
+}
+
+function Collect-ContentsFiles {
+    param(
+        [string]$RepoName,
+        [string]$Sha,
+        [string]$Sub,
+        [string]$RelBase = ""
+    )
+    $cleanSub = $Sub.Trim('/')
+    $apiUrl = if ($cleanSub) {
+        "https://api.github.com/repos/$RepoName/contents/${cleanSub}?ref=$Sha"
+    } else {
+        "https://api.github.com/repos/$RepoName/contents?ref=$Sha"
+    }
+    $items = Invoke-ApiJson -Uri $apiUrl
+    if ($items -isnot [System.Array]) { $items = @($items) }
+
+    $list = @()
+    foreach ($item in $items) {
+        $rel = if ($RelBase) { "$RelBase/$($item.name)" } else { $item.name }
+        if ($item.type -eq "file") {
+            $list += [PSCustomObject]@{
+                path         = $item.path
+                rel          = $rel
+                download_url = $item.download_url
+            }
+        } elseif ($item.type -eq "dir") {
+            $list += Collect-ContentsFiles -RepoName $RepoName -Sha $Sha -Sub $item.path -RelBase $rel
+        }
+    }
+    return $list
+}
+
+function Fetch-SubpathFast {
+    param(
+        [string]$RepoName,
+        [string]$Sha,
+        [string]$Sub,
+        [string]$DestinationDir
+    )
+    $files = Collect-ContentsFiles -RepoName $RepoName -Sha $Sha -Sub $Sub
+    if (-not $files -or $files.Count -eq 0) {
+        throw "No files found under '$Sub' in $RepoName@$Sha"
+    }
+
+    $stageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("skill_stage_" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    try {
+        # Pre-create directories so parallel workers never race on mkdir
+        foreach ($f in $files) {
+            $parent = Split-Path -Parent (Join-Path $stageDir ($f.rel -replace '/', '\'))
+            if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        }
+
+        $tokCopy = $ghToken
+        $errors = $files | ForEach-Object -ThrottleLimit 8 -Parallel {
+            $f = $_
+            $dstFile = Join-Path $using:stageDir ($f.rel -replace '/', '\')
+            $curlArgs = @("-fsSL", "--retry", "2", "--retry-max-time", "20", "--connect-timeout", "15", "--max-time", "45")
+            if ($using:tokCopy) {
+                $fileUrl = "https://api.github.com/repos/$($using:RepoName)/contents/$($f.path)?ref=$($using:Sha)"
+                $curlArgs += @("-H", "Authorization: Bearer $($using:tokCopy)", "-H", "Accept: application/vnd.github.raw", "-H", "User-Agent: one_skill-director", "-o", $dstFile, $fileUrl)
+            } else {
+                $curlArgs += @("-o", $dstFile, $f.download_url)
+            }
+            & curl.exe @curlArgs 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                "curl failed ($LASTEXITCODE) for $($f.path)"
+            }
+        }
+
+        if ($errors) {
+            throw "Parallel download error(s): $($errors -join '; ')"
+        }
+
+        New-Item -ItemType Directory -Path (Split-Path -Parent $DestinationDir) -Force | Out-Null
+        if (Test-Path $DestinationDir) { Remove-Item -Recurse -Force $DestinationDir }
+        Move-Item -Path $stageDir -Destination $DestinationDir
+        return $true
+    } finally {
+        if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir -ErrorAction SilentlyContinue }
     }
 }
 
@@ -119,13 +232,13 @@ function Build-Readme {
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine("# One Skill Director — 个人多 Agent Skill 总仓")
     [void]$sb.AppendLine("")
-    [void]$sb.AppendLine("> 统一管理所有自建与外部整合的 AI Agent Skills。采用 **艺名壳（Wrapper）+ 原版隔离（Upstream）+ Git 版本控制 + 多 Agent 目录联接同步** 架构，实现调用名自由定制、上游零冲突更新、Git 随时回退与一键跨机迁移。")
+    [void]$sb.AppendLine("> 统一管理所有自建与外部整合的 AI Agent Skills。采用 **艺名壳（Wrapper）+ 原版隔离（Upstream）+ Git 版本控制 + 多 Agent 自动同步** 架构，实现调用名自由定制、上游零冲突更新、Git 随时回退与一键跨机迁移。")
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine("## 架构一览")
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine('```text')
     [void]$sb.AppendLine("121326_skill-director/        (Git 唯一真源，支持 git log / diff / rollback)")
-    [void]$sb.AppendLine("├── skills/                   (艺名壳 + 纯本地 skill，通过 Junction 同步给各 Agent)")
+    [void]$sb.AppendLine("├── skills/                   (艺名壳 + 纯本地 skill，自动同步给各 Agent)")
     [void]$sb.AppendLine("│   ├── one_skill-director/   (本总管 skill + sources.json + director.ps1)")
     [void]$sb.AppendLine("│   ├── one_rea/              (艺名壳 + 本机环境说明)")
     [void]$sb.AppendLine("│   └── ...                   (统一命名：<series>_<kebab-case>)")
@@ -143,19 +256,20 @@ function Build-Readme {
     [void]$sb.AppendLine("## Skill 目录总览")
     [void]$sb.AppendLine("")
 
-    # Collect all skills grouped by series
     $allRows = @()
     if ($config.local_skills) {
         foreach ($p in $config.local_skills.PSObject.Properties) {
             $v = $p.Value
+            $ver = if ($v.runtime -and $v.runtime.version) { '`' + "v$($v.runtime.version)" + '`' } else { "—" }
+            $src = if ($v.runtime -and $v.runtime.release_repo) { "[$($v.runtime.release_repo)](https://github.com/$($v.runtime.release_repo))" } else { "Local" }
             $allRows += [PSCustomObject]@{
                 name        = $p.Name
                 actual_name = '`' + $p.Name + '`'
                 series      = $v.series
                 type        = "本地自建"
                 summary     = $v.summary
-                source      = "Local"
-                version     = "—"
+                source      = $src
+                version     = $ver
             }
         }
     }
@@ -198,7 +312,7 @@ function Build-Readme {
         [void]$sb.AppendLine("")
     }
 
-    # Runtime dependencies section for heavy/engine-backed skills
+    # Runtime dependencies section
     $heavyRows = @()
     if ($config.local_skills) {
         foreach ($p in $config.local_skills.PSObject.Properties) {
@@ -213,7 +327,7 @@ function Build-Readme {
     if ($heavyRows.Count -gt 0) {
         [void]$sb.AppendLine("## 本地引擎依赖（大型工具型 Skill，换新电脑按需安装）")
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("轻量型 Skill 克隆同步后即可直接使用；以下大型工具型 Skill 的软件本体独立存放在 ``D:\project_github\``（不入本仓库），换新电脑后运行 ``director.ps1 -Doctor`` 检查缺失项并按说明安装：")
+        [void]$sb.AppendLine("轻量型 Skill 克隆同步后即可直接使用；以下大型工具型 Skill 的软件本体独立存放在 ``D:\project_github\``（不入本仓库），换新电脑后运行 ``director.ps1 -Doctor`` 检查并验证可执行状态：")
         [void]$sb.AppendLine("")
         [void]$sb.AppendLine("| Skill | 本地引擎目录 | 依赖 | 验证命令 |")
         [void]$sb.AppendLine("| :--- | :--- | :--- | :--- |")
@@ -227,23 +341,24 @@ function Build-Readme {
     [void]$sb.AppendLine("## 常用命令")
     [void]$sb.AppendLine("")
     [void]$sb.AppendLine('```powershell')
-    [void]$sb.AppendLine('# 1. 只读体检：检查命名合规、未纳管 skill 与上游更新；-Doctor 检查本地引擎就绪状态')
+    [void]$sb.AppendLine('# 1. 只读体检：命名校验 + 三端野生 skill 巡检 + 上游说明书与本地引擎新版检查')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -CheckOnly')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Doctor')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 2. 更新全部或单个上游 skill（仅更新 upstream/，不动艺名壳，自动 git commit 并同步各 Agent；加 -Push 同步推上 GitHub）')
+    [void]$sb.AppendLine('# 2. 并发拉取上游更新（仅更新 upstream/，不动艺名壳，自动提交并推上 GitHub）')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Push')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Update -Skill one_rea -Push')
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 3. 查看 Git 版本历史与改动差异')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -History')
+    [void]$sb.AppendLine('# 3. 一键新建本地 skill 或拉取 GitHub 外部 skill 建艺名壳并入库')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_demo -Summary "简介" -Push')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Add -Skill one_xxx -Repo owner/repo -Subpath skills/xxx -Summary "简介" -Push')
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('# 4. Git 历史 / 差异 / 一键回退（含已删除 skill 复活）/ 改艺名 / 下架')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -History -Skill one_rea')
     [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Diff -Skill one_rea')
-    [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('# 4. 更新不好用时一键回退 / 改艺名 / 下架 skill')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit>')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old_name> -To <new_name>')
-    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name>')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rollback -Skill one_rea -To <commit> -Push')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Rename -Skill <old> -To <new> -Push')
+    [void]$sb.AppendLine('pwsh -NoProfile -File "skills\one_skill-director\scripts\director.ps1" -Remove -Skill <name> -Push')
     [void]$sb.AppendLine('')
     [void]$sb.AppendLine('# 5. 新电脑迁移 / 重新同步所有本机 Agent')
     [void]$sb.AppendLine('pwsh -NoProfile -File "sync-agents.ps1"')
@@ -265,12 +380,12 @@ function Invoke-SyncAgents {
 }
 
 # Default to -CheckOnly if no action flag supplied
-if (-not ($CheckOnly -or $Update -or $History -or $Diff -or $Rollback -or $Rename -or $Remove -or $Doctor -or $Sync -or $GenReadme)) {
+if (-not ($CheckOnly -or $Update -or $Add -or $History -or $Diff -or $Rollback -or $Rename -or $Remove -or $Doctor -or $Sync -or $GenReadme)) {
     $CheckOnly = $true
 }
 
 if ($Doctor) {
-    Write-Output "=== LOCAL RUNTIME ENGINE CHECK ==="
+    Write-Output "=== LOCAL RUNTIME ENGINE CHECK (LIVE VERIFY) ==="
     $all = @()
     if ($config.local_skills) {
         foreach ($p in $config.local_skills.PSObject.Properties) {
@@ -282,20 +397,149 @@ if ($Doctor) {
             if ($p.Value.runtime) { $all += [PSCustomObject]@{ name = $p.Name; runtime = $p.Value.runtime } }
         }
     }
-    $missing = 0
+    $okCount = 0
     foreach ($item in ($all | Sort-Object name)) {
         $rt = $item.runtime
-        $ok = Test-Path $rt.dir
-        if ($ok) {
-            Write-Output "[READY]   $($item.name) -> $($rt.dir)  (verify: $($rt.verify))"
-        } else {
-            $missing++
+        if (-not (Test-Path $rt.dir)) {
             Write-Output "[MISSING] $($item.name) -> $($rt.dir)"
             Write-Output "          Install: $($rt.install)"
+            continue
+        }
+        $liveOut = ""
+        $liveOk = $true
+        if ($rt.verify) {
+            try {
+                $rawOut = cmd /c "$($rt.verify) 2>&1"
+                $exitCode = $LASTEXITCODE
+                $firstLine = ($rawOut | Where-Object { $_ -and $_.Trim() -ne "" } | Select-Object -First 1)
+                $liveOut = if ($firstLine) { $firstLine.Trim() } else { "exit=$exitCode" }
+                if ($exitCode -ne 0) { $liveOk = $false }
+            } catch {
+                $liveOk = $false
+                $liveOut = $_.Exception.Message
+            }
+        }
+        if ($liveOk) {
+            $okCount++
+            Write-Output "[READY]   $($item.name) -> $liveOut"
+        } else {
+            Write-Output "[BROKEN]  $($item.name) -> $($rt.dir) | verify failed: $liveOut"
         }
     }
     Write-Output ""
-    Write-Output "Summary: $($all.Count - $missing)/$($all.Count) heavy skill engine(s) ready. All light skills need no extra engine."
+    Write-Output "Summary: $okCount/$($all.Count) heavy skill engine(s) verified live. All light skills need no extra engine."
+    exit 0
+}
+
+if ($Add) {
+    if (-not $Skill) { throw "-Add requires -Skill <series>_<kebab-case>" }
+    if ($Skill -notmatch '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$') {
+        throw "Skill name '$Skill' violates naming rule <series>_<kebab-case> (lowercase)."
+    }
+    $destSkillDir = Join-Path $skillsDir $Skill
+    if (Test-Path $destSkillDir) { throw "Skill already exists: $destSkillDir" }
+
+    $seriesKey = ($Skill -split '_', 2)[0]
+    if (-not ($config.series.PSObject.Properties.Name -contains $seriesKey)) {
+        $newSeriesMeta = [PSCustomObject]@{
+            title       = "$seriesKey 系列 ($seriesKey)"
+            description = "$seriesKey 系列技能"
+        }
+        $config.series | Add-Member -NotePropertyName $seriesKey -NotePropertyValue $newSeriesMeta
+    }
+
+    $descText = if ($Summary) { $Summary } else { "$Skill 技能" }
+    New-Item -ItemType Directory -Path $destSkillDir -Force | Out-Null
+
+    if ($Repo) {
+        $cleanSub = if ($Subpath) { $Subpath.Trim('/') } else { "" }
+        $upName = if ($cleanSub) { ($cleanSub -split '/')[-1] } else { ($Repo -split '/')[-1] }
+        $repoSlug = $Repo -replace '/', '__'
+        $upDirRel = "upstream/$repoSlug/$upName"
+        $upDirAbs = Join-Path $repoRoot ($upDirRel -replace '/', '\')
+
+        $commitInfo = Invoke-ApiJson -Uri "https://api.github.com/repos/$Repo/commits/$Branch"
+        $latestSha = $commitInfo.sha
+        Write-Output "Fetching $Repo@$($latestSha.Substring(0,7)) ($cleanSub) ..."
+        Fetch-SubpathFast -RepoName $Repo -Sha $latestSha -Sub $cleanSub -DestinationDir $upDirAbs | Out-Null
+
+        $upRelMd = "$upDirRel/SKILL.md"
+        $absUpMd = Join-Path $repoRoot ($upRelMd -replace '/', '\')
+        $absUpDir = Split-Path -Parent $absUpMd
+        $wrapperMd = @"
+---
+name: $Skill
+description: >-
+  $descText
+metadata:
+  mode: wrapper
+  upstream: "${Repo}@${Branch}:${cleanSub}"
+---
+
+# $Skill
+
+本 Skill 为 **艺名代理壳（Wrapper）**，上游原版文件保持零修改以便无冲突追踪更新。
+
+## 执行指令
+
+<!-- UPSTREAM_ENTRY_START rel="$upRelMd" -->
+激活本 Skill 后，请立即读取并严格执行上游原版说明书：
+- **原版入口**：``$absUpMd``
+- **原版目录**：``$absUpDir``
+<!-- UPSTREAM_ENTRY_END -->
+
+> 原版文档中所有相对路径（如 ``references/...``、``scripts/...``、``assets/...``）均以上述**原版目录**为基准解析。
+"@
+        [System.IO.File]::WriteAllText((Join-Path $destSkillDir "SKILL.md"), $wrapperMd, $utf8NoBom)
+
+        $entryObj = [PSCustomObject]@{
+            series        = $seriesKey
+            summary       = $descText
+            repo          = $Repo
+            branch        = $Branch
+            subpath       = $cleanSub
+            upstream_name = $upName
+            upstream_dir  = $upDirRel
+            last_commit   = $latestSha
+            updated_at    = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
+        }
+        $config.external_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $entryObj
+    } else {
+        $localMd = @"
+---
+name: $Skill
+description: >-
+  $descText
+---
+
+# $Skill
+
+$descText
+
+## 使用说明
+
+（在此补充具体触发条件、步骤与命令。）
+"@
+        [System.IO.File]::WriteAllText((Join-Path $destSkillDir "SKILL.md"), $localMd, $utf8NoBom)
+
+        $entryObj = [PSCustomObject]@{
+            series  = $seriesKey
+            summary = $descText
+        }
+        $config.local_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $entryObj
+    }
+
+    Save-Sources
+    Build-CodexMeta
+    Build-Readme
+    Invoke-SyncAgents
+
+    if (-not $NoCommit) {
+        Invoke-Git -GitArgs @("add", "-A") | Out-Null
+        Invoke-Git -GitArgs @("commit", "-m", "feat($Skill): add skill via director -Add") | ForEach-Object { Write-Output $_ }
+        Invoke-GitPush
+    }
+    Write-Output "[DONE] Added $Skill"
     exit 0
 }
 
@@ -390,7 +634,7 @@ if ($Remove) {
         }
         Invoke-GitPush
     }
-    Write-Output "[DONE] Removed skill $Skill (still recoverable via Git history)"
+    Write-Output "[DONE] Removed skill $Skill (recoverable via: director.ps1 -Rollback -Skill $Skill -To HEAD~1)"
     exit 0
 }
 
@@ -441,30 +685,45 @@ if ($Rollback) {
         throw "-Rollback requires -Skill <skill_name>"
     }
     $targetRef = if ($To) { $To } else { "HEAD~1" }
+
+    # Inspect targetRef's sources.json FIRST so even previously -Remove'd skills resurrect completely!
+    $oldSources = $null
+    try {
+        $oldSourcesRaw = (Invoke-Git -GitArgs @("show", "${targetRef}:skills/one_skill-director/sources.json")) -join "`n"
+        $oldSources = $oldSourcesRaw | ConvertFrom-Json
+    } catch { }
+
     $paths = @("skills/$Skill")
-    $isExternal = $config.external_skills.PSObject.Properties.Name -contains $Skill
-    if ($isExternal) {
+    $oldExtEntry = if ($oldSources -and ($oldSources.external_skills.PSObject.Properties.Name -contains $Skill)) { $oldSources.external_skills.$Skill } else { $null }
+    $oldLocEntry = if ($oldSources -and ($oldSources.local_skills.PSObject.Properties.Name -contains $Skill)) { $oldSources.local_skills.$Skill } else { $null }
+
+    if ($oldExtEntry -and $oldExtEntry.upstream_dir) {
+        $paths += $oldExtEntry.upstream_dir
+    } elseif ($config.external_skills.PSObject.Properties.Name -contains $Skill) {
         $paths += $config.external_skills.$Skill.upstream_dir
     }
 
     Write-Output "=== ROLLING BACK $Skill TO $targetRef ==="
     Invoke-Git -GitArgs (@("checkout", $targetRef, "--") + $paths) | Out-Null
 
-    # Restore last_commit in sources.json if external skill existed in targetRef
-    if ($isExternal) {
-        try {
-            $oldSourcesRaw = (Invoke-Git -GitArgs @("show", "${targetRef}:skills/one_skill-director/sources.json")) -join "`n"
-            $oldSources = $oldSourcesRaw | ConvertFrom-Json
-            if ($oldSources.external_skills.$Skill.last_commit) {
-                $config.external_skills.$Skill.last_commit = $oldSources.external_skills.$Skill.last_commit
-                $config.external_skills.$Skill.updated_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
-                Save-Sources
-            }
-        } catch {
-            Write-Warning "Could not read previous last_commit from $targetRef; files restored."
+    # Restore/merge sources.json entry from targetRef
+    if ($oldExtEntry) {
+        if ($config.external_skills.PSObject.Properties.Name -contains $Skill) {
+            $config.external_skills.$Skill = $oldExtEntry
+        } else {
+            $config.external_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $oldExtEntry
         }
+        Save-Sources
+    } elseif ($oldLocEntry) {
+        if ($config.local_skills.PSObject.Properties.Name -contains $Skill) {
+            $config.local_skills.$Skill = $oldLocEntry
+        } else {
+            $config.local_skills | Add-Member -NotePropertyName $Skill -NotePropertyValue $oldLocEntry
+        }
+        Save-Sources
     }
 
+    Build-CodexMeta
     Build-Readme
     Invoke-SyncAgents
 
@@ -487,19 +746,15 @@ $trackedNames = @()
 if ($config.local_skills) { $trackedNames += $config.local_skills.PSObject.Properties.Name }
 if ($config.external_skills) { $trackedNames += $config.external_skills.PSObject.Properties.Name }
 
-# 1. Naming & untracked audit
+# 1. Naming & untracked audit (repo + enabled Agent directories)
 $namingRegex = '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$'
 $skillFolders = Get-ChildItem -Path $skillsDir -Directory
 $invalidNames = @()
 $untracked = @()
 
 foreach ($dir in $skillFolders) {
-    if ($dir.Name -notmatch $namingRegex) {
-        $invalidNames += $dir.Name
-    }
-    if ($dir.Name -notin $trackedNames) {
-        $untracked += $dir.Name
-    }
+    if ($dir.Name -notmatch $namingRegex) { $invalidNames += $dir.Name }
+    if ($dir.Name -notin $trackedNames) { $untracked += $dir.Name }
 }
 
 if ($invalidNames.Count -gt 0) {
@@ -513,7 +768,32 @@ if ($untracked.Count -gt 0) {
     Write-Output ""
 }
 
-# 2. Check & optionally update external skills (ONLY touching upstream/)
+# Scan enabled Agent target directories for unmanaged "wild" skills
+$knownIgnorePatterns = @('^\.system$', '^alma-', '^recreate-reference-video-offline$')
+$wildFindings = @()
+foreach ($ap in $config.agent_targets.PSObject.Properties) {
+    if (-not $ap.Value.enabled) { continue }
+    $tDir = Resolve-TargetPath -RawPath $ap.Value.path
+    if (-not (Test-Path $tDir)) { continue }
+    Get-ChildItem -Path $tDir -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        $dName = $_.Name
+        if ($dName -in $trackedNames) { return }
+        $isIgnored = $false
+        foreach ($pat in $knownIgnorePatterns) {
+            if ($dName -match $pat) { $isIgnored = $true; break }
+        }
+        if (-not $isIgnored) {
+            $wildFindings += "$($ap.Name): $dName ($($_.FullName))"
+        }
+    }
+}
+if ($wildFindings.Count -gt 0) {
+    Write-Output "=== WILD SKILLS IN AGENTS (NOT IN SKILL-DIRECTOR) ==="
+    foreach ($w in $wildFindings) { Write-Output "  - $w" }
+    Write-Output ""
+}
+
+# 2. Check & optionally update external skills (parallel download, ONLY touching upstream/)
 $targetSkills = $config.external_skills.PSObject.Properties
 if ($Skill) {
     $targetSkills = $targetSkills | Where-Object { $_.Name -eq $Skill }
@@ -522,168 +802,111 @@ if ($Skill) {
     }
 }
 
-function Invoke-ApiJson {
-    param([string]$Uri)
-    for ($attempt = 1; $attempt -le 3; $attempt++) {
-        try {
-            return Invoke-RestMethod -Uri $Uri -Headers $headers -TimeoutSec 30
-        } catch {
-            if ($attempt -eq 3) { throw }
-            Start-Sleep -Seconds 2
-        }
-    }
-}
-
-function Download-ContentsDir {
-    param(
-        [string]$Repo,
-        [string]$Sha,
-        [string]$Subpath,
-        [string]$OutDir
-    )
-    $cleanSub = $Subpath.Trim('/')
-    $apiUrl = if ($cleanSub) {
-        "https://api.github.com/repos/$Repo/contents/${cleanSub}?ref=$Sha"
-    } else {
-        "https://api.github.com/repos/$Repo/contents?ref=$Sha"
-    }
-    $items = Invoke-ApiJson -Uri $apiUrl
-    if ($items -isnot [System.Array]) { $items = @($items) }
-    New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-
-    foreach ($item in $items) {
-        if ($item.type -eq "file") {
-            $dstFile = Join-Path $OutDir $item.name
-            $curlArgs = @("-fsSL", "--retry", "2", "--retry-max-time", "20", "--connect-timeout", "15", "--max-time", "45")
-            if ($ghToken) {
-                $fileUrl = "https://api.github.com/repos/$Repo/contents/$($item.path)?ref=$Sha"
-                $curlArgs += @("-H", "Authorization: Bearer $ghToken", "-H", "Accept: application/vnd.github.raw", "-H", "User-Agent: one_skill-director", "-o", $dstFile, $fileUrl)
-            } else {
-                $curlArgs += @("-o", $dstFile, $item.download_url)
-            }
-            & curl.exe @curlArgs
-            if ($LASTEXITCODE -ne 0) {
-                throw "curl failed ($LASTEXITCODE) for $($item.path)"
-            }
-        } elseif ($item.type -eq "dir") {
-            $childOut = Join-Path $OutDir $item.name
-            Download-ContentsDir -Repo $Repo -Sha $Sha -Subpath $item.path -OutDir $childOut
-        }
-    }
-}
-
-function Fetch-SubpathFast {
-    param(
-        [string]$Repo,
-        [string]$Sha,
-        [string]$Subpath,
-        [string]$DestinationDir
-    )
-    $stageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("skill_stage_" + [guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
-    try {
-        Download-ContentsDir -Repo $Repo -Sha $Sha -Subpath $Subpath -OutDir $stageDir
-        New-Item -ItemType Directory -Path (Split-Path -Parent $DestinationDir) -Force | Out-Null
-        if (Test-Path $DestinationDir) { Remove-Item -Recurse -Force $DestinationDir }
-        Move-Item -Path $stageDir -Destination $DestinationDir
-        return $true
-    } finally {
-        if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir -ErrorAction SilentlyContinue }
-    }
-}
-
 $headCache = @{}
-$extractedCache = @{}
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("skill_director_" + [guid]::NewGuid().ToString("N"))
 
-try {
-    Write-Output "=== CHECKING UPSTREAM UPDATES ==="
-    $updatedNames = @()
+Write-Output "=== CHECKING UPSTREAM SKILL DOC UPDATES ==="
+$updatedNames = @()
 
-    foreach ($prop in $targetSkills) {
-        $localName = $prop.Name
-        $entry = $prop.Value
-        $repoKey = "$($entry.repo)@$($entry.branch)"
+foreach ($prop in $targetSkills) {
+    $localName = $prop.Name
+    $entry = $prop.Value
+    $repoKey = "$($entry.repo)@$($entry.branch)"
 
-        if (-not $headCache.ContainsKey($repoKey)) {
-            $apiUrl = "https://api.github.com/repos/$($entry.repo)/commits/$($entry.branch)"
-            $commitInfo = Invoke-ApiJson -Uri $apiUrl
-            $headCache[$repoKey] = $commitInfo.sha
-        }
-
-        $latestSha = $headCache[$repoKey]
-        $shortLatest = $latestSha.Substring(0, 7)
-        $shortLocal = if ($entry.last_commit) { $entry.last_commit.Substring(0, [Math]::Min(7, $entry.last_commit.Length)) } else { "unknown" }
-
-        if (-not $Force -and $entry.last_commit -eq $latestSha) {
-            Write-Output "[UP-TO-DATE]       $localName ($shortLatest)"
-            continue
-        }
-
-        Write-Output "[UPDATE AVAILABLE] $localName : $shortLocal -> $shortLatest ($repoKey)"
-        if ($CheckOnly -and -not $Update) {
-            continue
-        }
-
-        $upstreamDst = Join-Path $repoRoot ($entry.upstream_dir -replace '/', '\')
-
-        # Fast path: fetch ONLY the target subpath files via GitHub Contents API + raw downloads
-        $fetched = Fetch-SubpathFast -Repo $entry.repo -Sha $latestSha -Subpath $entry.subpath -DestinationDir $upstreamDst
-
-        if (-not $fetched) {
-            # Fallback for truncated gigantic trees: download repo ZIP once per repo@branch
-            if (-not $extractedCache.ContainsKey($repoKey)) {
-                if (-not (Test-Path $tempRoot)) { New-Item -ItemType Directory -Path $tempRoot | Out-Null }
-                $safeKey = $repoKey -replace '[\\/:*?"<>|@]', '_'
-                $zipPath = Join-Path $tempRoot "$safeKey.zip"
-                $extractDir = Join-Path $tempRoot $safeKey
-                $zipUrl = "https://github.com/$($entry.repo)/archive/refs/heads/$($entry.branch).zip"
-
-                & curl.exe -fsSL --retry 3 -o $zipPath $zipUrl
-                Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
-                $innerRoot = Get-ChildItem -Path $extractDir -Directory | Select-Object -First 1
-                $extractedCache[$repoKey] = $innerRoot.FullName
-            }
-
-            $zipRepoRoot = $extractedCache[$repoKey]
-            $sourceSubpath = if ($entry.subpath -and $entry.subpath -ne ".") {
-                Join-Path $zipRepoRoot ($entry.subpath -replace '/', '\')
-            } else {
-                $zipRepoRoot
-            }
-            if (-not (Test-Path $sourceSubpath)) {
-                Write-Warning "Subpath '$($entry.subpath)' not found in $repoKey; skipping $localName"
-                continue
-            }
-            New-Item -ItemType Directory -Path (Split-Path -Parent $upstreamDst) -Force | Out-Null
-            if (Test-Path $upstreamDst) { Remove-Item -Recurse -Force $upstreamDst }
-            Copy-Item -Recurse -Force $sourceSubpath $upstreamDst
-        }
-
-        $entry.last_commit = $latestSha
-        $entry.updated_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
-        $updatedNames += "$localName($shortLocal->$shortLatest)"
-        Write-Output "[UPDATED UPSTREAM] $localName -> $shortLatest (wrapper untouched)"
+    if (-not $headCache.ContainsKey($repoKey)) {
+        $apiUrl = "https://api.github.com/repos/$($entry.repo)/commits/$($entry.branch)"
+        $commitInfo = Invoke-ApiJson -Uri $apiUrl
+        $headCache[$repoKey] = $commitInfo.sha
     }
 
-    if ($Update -and $updatedNames.Count -gt 0) {
-        Save-Sources
-        Build-Readme
-        Invoke-SyncAgents
+    $latestSha = $headCache[$repoKey]
+    $shortLatest = $latestSha.Substring(0, 7)
+    $shortLocal = if ($entry.last_commit) { $entry.last_commit.Substring(0, [Math]::Min(7, $entry.last_commit.Length)) } else { "unknown" }
 
-        if (-not $NoCommit) {
-            Invoke-Git -GitArgs @("add", "-A") | Out-Null
-            $status = Invoke-Git -GitArgs @("status", "--porcelain")
-            if ($status) {
-                $msg = "update: $($updatedNames -join ', ')"
-                Invoke-Git -GitArgs @("commit", "-m", $msg) | ForEach-Object { Write-Output $_ }
-            }
-            Invoke-GitPush
+    if (-not $Force -and $entry.last_commit -eq $latestSha) {
+        Write-Output "[UP-TO-DATE]       $localName ($shortLatest)"
+        continue
+    }
+
+    Write-Output "[UPDATE AVAILABLE] $localName : $shortLocal -> $shortLatest ($repoKey)"
+    if ($CheckOnly -and -not $Update) {
+        continue
+    }
+
+    $upstreamDst = Join-Path $repoRoot ($entry.upstream_dir -replace '/', '\')
+    Fetch-SubpathFast -RepoName $entry.repo -Sha $latestSha -Sub $entry.subpath -DestinationDir $upstreamDst | Out-Null
+
+    $entry.last_commit = $latestSha
+    $entry.updated_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
+    $updatedNames += "$localName($shortLocal->$shortLatest)"
+    Write-Output "[UPDATED UPSTREAM] $localName -> $shortLatest (wrapper untouched)"
+}
+
+if ($Update -and $updatedNames.Count -gt 0) {
+    Save-Sources
+    Build-CodexMeta
+    Build-Readme
+    Invoke-SyncAgents
+
+    if (-not $NoCommit) {
+        Invoke-Git -GitArgs @("add", "-A") | Out-Null
+        $status = Invoke-Git -GitArgs @("status", "--porcelain")
+        if ($status) {
+            $msg = "update: $($updatedNames -join ', ')"
+            Invoke-Git -GitArgs @("commit", "-m", $msg) | ForEach-Object { Write-Output $_ }
         }
+        Invoke-GitPush
     }
 }
-finally {
-    if (Test-Path $tempRoot) {
-        Remove-Item -Recurse -Force $tempRoot -ErrorAction SilentlyContinue
+
+# 3. Check local heavy runtime engine versions (GitHub Releases + npm packages)
+if (-not $SkipEngineCheck -and (-not $Skill)) {
+    Write-Output ""
+    Write-Output "=== CHECKING LOCAL ENGINE RELEASES (ARTCRAFT / REA) ==="
+    $engineEntries = @()
+    if ($config.local_skills) {
+        foreach ($p in $config.local_skills.PSObject.Properties) {
+            if ($p.Value.runtime -and ($p.Value.runtime.release_repo -or $p.Value.runtime.npm_package)) {
+                $engineEntries += [PSCustomObject]@{ name = $p.Name; rt = $p.Value.runtime }
+            }
+        }
     }
+    if ($config.external_skills) {
+        foreach ($p in $config.external_skills.PSObject.Properties) {
+            if ($p.Value.runtime -and ($p.Value.runtime.release_repo -or $p.Value.runtime.npm_package)) {
+                $engineEntries += [PSCustomObject]@{ name = $p.Name; rt = $p.Value.runtime }
+            }
+        }
+    }
+
+    $tokForEng = $ghToken
+    $results = $engineEntries | Sort-Object name | ForEach-Object -ThrottleLimit 6 -Parallel {
+        $e = $_
+        $rt = $e.rt
+        $cur = "$($rt.version)".TrimStart('v')
+        $hdr = @{ "User-Agent" = "one_skill-director" }
+        if ($using:tokForEng) { $hdr["Authorization"] = "Bearer $($using:tokForEng)" }
+
+        try {
+            if ($rt.release_repo) {
+                $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$($rt.release_repo)/releases/latest" -Headers $hdr -TimeoutSec 15
+                $latest = "$($rel.tag_name)".TrimStart('v')
+                if ($cur -eq $latest) {
+                    "[ENGINE OK]        $($e.name) (v$cur)"
+                } else {
+                    "[ENGINE UPDATE]    $($e.name) : v$cur -> v$latest ($($rt.release_repo))"
+                }
+            } elseif ($rt.npm_package) {
+                $npm = Invoke-RestMethod -Uri "https://registry.npmjs.org/$($rt.npm_package)/latest" -TimeoutSec 15
+                $latest = "$($npm.version)".TrimStart('v')
+                if ($cur -eq $latest) {
+                    "[ENGINE OK]        $($e.name) ($($rt.npm_package)@$cur)"
+                } else {
+                    "[ENGINE UPDATE]    $($e.name) : $cur -> $latest (npm:$($rt.npm_package))"
+                }
+            }
+        } catch {
+            "[ENGINE CHECK ERR] $($e.name) : $($_.Exception.Message)"
+        }
+    }
+    foreach ($line in ($results | Sort-Object)) { Write-Output $line }
 }

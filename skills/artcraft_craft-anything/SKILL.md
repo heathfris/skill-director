@@ -1,7 +1,7 @@
 ---
 name: artcraft_craft-anything
 description: >-
-  使用 ArtCraft 开源“净室”软件分析与复刻引擎 Craft Anything（v0.4.0）：先以证据驱动方式分析任意网站、桌面应用、游戏、APK、Electron/ASAR、WASM、固件或二进制的实现机制，在持久化项目（*.cany）中维护简报/计划/假设/证据链并输出 Markdown/HTML 调查报告，再驱动编码 Agent 从零净室复刻并持续比对收敛（rebuild）。当用户说「用 craft-anything」「净室复刻一个应用/网站/游戏」「证据驱动分析这个软件怎么实现的」「用 Craft Anything 出调查报告并复刻」时使用。普通已有完整源码仓库的架构阅读直接读源码，不需调用本 skill。
+  使用 ArtCraft 开源“净室”软件分析与复刻引擎 Craft Anything（v0.4.0）：先以证据驱动方式分析任意网站、桌面应用、游戏、APK、Electron/ASAR、WASM、固件或二进制的实现机制，在持久化项目（*.cany）中维护简报/计划/假设/证据链并输出 Markdown/HTML 调查报告，再驱动编码 Agent 从零净室复刻并持续比对收敛（rebuild）。当用户说「用 craft-anything」「净室复刻一个应用/网站/游戏」「证据驱动分析并从零复刻」时使用。若仅需深度二进制反编译或静态/运行时取证分析（不涉及净室复刻），优先用 one_rea；已有完整源码仓库直接读源码即可。
 ---
 
 # artcraft_craft-anything

@@ -1,3 +1,3 @@
 interface:
   display_name: "artcraft_anicraft"
-  short_description: "纯 Rust 2D 矢量与逐帧动画工具（Adobe Animate 替代）：支持新建与脚本编辑动画、解析旧版 Flash .fla、渲染帧序列 PNG 及直接导出无损透明 GIF/APNG/WebP 动图"
+  short_description: "纯 Rust 2D 矢量与逐帧动画工具（Adobe Animate 替代，专攻 2D 矢量动画/解析 .fla/透明 GIF·APNG·WebP 动图；视频剪辑用 filmcraft，特效合成用 effectcraft）"

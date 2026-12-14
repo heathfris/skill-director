@@ -1,7 +1,7 @@
 ---
 name: one_rea
 description: >-
-  使用 REA (Reverse Engineer Anything, morluto/rea) 对原生二进制、.NET 托管程序集、Electron/JavaScript/ASAR、Android APK、固件、打包产物和 Web/浏览器目标进行逆向工程、反编译、静态与运行时取证分析，以及构建 Web/Linux 桌面应用的 AgentEnv 环境。当用户说「用 REA」「逆向分析」「反编译」「拆解应用/二进制/ASAR/APK/固件」「分析这个软件/网站功能怎么实现的」「版本差异对比」时使用。普通已有完整源码仓库的架构阅读不要调用 REA。Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA.
+  使用 REA (Reverse Engineer Anything, morluto/rea) 对原生二进制、.NET 托管程序集、Electron/JavaScript/ASAR、Android APK、固件、打包产物和 Web/浏览器目标进行深度逆向工程、反编译、静态与运行时取证分析，以及构建 Web/Linux 桌面应用的 AgentEnv 环境。当用户说「用 REA」「逆向分析」「反编译」「拆解应用/二进制/ASAR/APK/固件」「分析这个软件/网站功能怎么实现的」「版本差异对比」时使用。普通已有完整源码仓库的架构阅读不要调用 REA；若用户目标是净室分析并驱动 Agent 从零复刻整套应用，优先用 artcraft_craft-anything。Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA.
 metadata:
   mode: wrapper
   upstream: "morluto/rea@main:.agents/skills/reverse-engineer-anything"
