@@ -7,6 +7,6 @@ description: >-
 # one_skill-director
 
 - **总仓**：`D:\project_vibecoding\121326_skill-director`
-- **主控脚本**：`skills/one_skill-director/scripts/director.ps1`（参数见脚本顶部 `param(...)`；变更默认加 `-PR` 走 GitHub PR 以便一键 Revert）
+- **主控脚本**：`skills/one_skill-director/scripts/director.ps1`（参数见脚本顶部 `param(...)`；**默认自动走 GitHub PR → 等 CI 绿灯 → 自动合并回 `main`**，想人工点合并加 `-NoMerge`，仅本地提交加 `-LocalOnly`）
 - **自动化门禁（必跑）**：`pwsh -NoProfile -File tests/lint.ps1` 与 `pwsh -NoProfile -File tests/director.Tests.ps1`
-- **仅余人工判断项**：用户未起名时自动拟 `<series>_<kebab-case>` 英文短名；外部艺名壳保持纯指针（绝不塞 CLI 代码块干扰 MCP 默认配置）；大型软件本体放 `D:\project_github\<项目>` 并在 `sources.json` 记 `runtime`。
+- **仅余人工判断项**：用户未起名时自动拟 `<series>_<kebab-case>` 英文短名；外部艺名壳保持纯指针（绝不塞 CLI 代码块干扰 MCP 默认配置）；`-Add -Repo` 自动识别仓库有无 `SKILL.md`（有则建艺名壳追 commit，无则建本地 skill 追 GitHub Release）。
