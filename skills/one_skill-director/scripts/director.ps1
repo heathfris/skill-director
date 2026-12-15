@@ -184,13 +184,13 @@ function Extract-SkillDescription([string]$MdPath) {
     $raw = (Get-Content -Raw -Encoding UTF8 -LiteralPath $MdPath) -replace "`r`n", "`n"
     if ($raw -notmatch '(?s)\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\z)') { return "" }
     $fm = $Matches[1]
-    if ($fm -match '(?m)^description:[ \t]*[>|][+-]?[ \t]*\n((?:(?:[ \t]+.*|[ \t]*)\n?)*)') {
+    if ($fm -match '(?m)^description:[ \t]*[>|][+-]?[ \t]*\n((?:[ \t]+[^\n]*\n?|[ \t]*\n)+)') {
         $block = ($Matches[1] -split "`n" | Where-Object { $_ -match '^[ \t]+\S' } | ForEach-Object { $_.Trim() }) -join ' '
         return Format-OneLine $block 140
     }
     if ($fm -match '(?m)^description:[ \t]*(.+)$') {
         $val = $Matches[1].Trim()
-        if (($val.StartsWith('"') -and $val.EndsWith('"')) -or ($val.StartsWith("'") -and $val.EndsWith("'"))) {
+        if ($val.Length -ge 2 -and (($val.StartsWith('"') -and $val.EndsWith('"')) -or ($val.StartsWith("'") -and $val.EndsWith("'")))) {
             $val = $val.Substring(1, $val.Length - 2)
         }
         return Format-OneLine $val 140
@@ -713,7 +713,7 @@ if ($Doctor) {
             Write-Output "[UNVERIFIED] $($item.name) -> $resolvedDir (no verify command configured)"
             continue
         }
-        if ($rtVerify -match '[&|><;`$]') {
+        if ($rtVerify -match '[&|><;`$\r\n]') {
             $failCount++
             Write-Output "[BROKEN]  $($item.name) -> rejected unsafe shell metacharacters in verify command"
             continue
@@ -735,7 +735,7 @@ if ($Doctor) {
             $okCount++
             Write-Output "[READY]   $($item.name) -> $liveOut"
             if ($SyncVersions) {
-                $liveVer = if ($liveOut -match '\b(\d{4}\.\d{2}\.\d{2})\b') { $Matches[1] } elseif ($liveOut -match '\b(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b') { $Matches[1] } else { $null }
+                $liveVer = if ($liveOut -match '\b(\d{4}\.\d{2}\.\d{2}(?:\.\d+)?)\b') { $Matches[1] } elseif ($liveOut -match '\b(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b') { $Matches[1] } else { $null }
                 $oldVer = "$(Get-OptProp $rt 'version' '')".Trim()
                 $hasTracker = [bool]((Get-OptProp $rt "release_repo") -or (Get-OptProp $rt "npm_package") -or $oldVer)
                 if ($liveVer -and $hasTracker -and $liveVer -ne $oldVer) {
@@ -808,10 +808,11 @@ if ($Add) {
             $config.local_skills | Add-Member -NotePropertyName $skillName -NotePropertyValue ([PSCustomObject]@{ series = $seriesKey; summary = $descText })
         } elseif ($Repo) {
             # Normalize pasted GitHub URLs (https://github.com/owner/repo[/tree/branch[/subpath]])
-            $cleanRepo = $Repo.Trim().TrimEnd('/')
+            $cleanRepo = ($Repo.Trim() -replace '[?#].*$', '').TrimEnd('/')
+            $branchFromUrl = $false
             if ($cleanRepo -match '^https?://github\.com/([^/\s]+)/([^/\s]+?)(?:\.git)?(?:/tree/([^/\s]+)(?:/(.*))?)?$') {
                 $cleanRepo = "$($Matches[1])/$($Matches[2])"
-                if ($Matches[3] -and -not $PSBoundParameters.ContainsKey("Branch")) { $Branch = $Matches[3] }
+                if ($Matches[3] -and -not $PSBoundParameters.ContainsKey("Branch")) { $Branch = $Matches[3]; $branchFromUrl = $true }
                 if ($Matches[4] -and -not $Subpath) { $Subpath = $Matches[4].Trim('/') }
             } elseif ($cleanRepo.EndsWith('.git', [System.StringComparison]::OrdinalIgnoreCase)) {
                 $cleanRepo = $cleanRepo.Substring(0, $cleanRepo.Length - 4)
@@ -825,7 +826,7 @@ if ($Add) {
 
             $repoMeta = $null
             try { $repoMeta = Invoke-ApiJson "https://api.github.com/repos/$Repo" } catch { }
-            if (-not $PSBoundParameters.ContainsKey("Branch") -and $repoMeta -and $repoMeta.default_branch) { $Branch = $repoMeta.default_branch }
+            if (-not $PSBoundParameters.ContainsKey("Branch") -and -not $branchFromUrl -and $repoMeta -and $repoMeta.default_branch) { $Branch = $repoMeta.default_branch }
 
             $encBranch = [uri]::EscapeDataString($Branch)
             $commitInfo = Invoke-ApiJson "https://api.github.com/repos/$Repo/commits/$encBranch"
@@ -1068,8 +1069,11 @@ if ($Rollback) {
     $oldSources = $null
     try {
         $oldSourcesRaw = (Invoke-GitStdout @("show", "${targetRef}:skills/one_skill-director/sources.json")) -join "`n"
-        if ($oldSourcesRaw) { $oldSources = $oldSourcesRaw | ConvertFrom-Json }
-    } catch { Write-Warning "Could not read/parse sources.json at '${targetRef}': $($_.Exception.Message)" }
+        if (-not $oldSourcesRaw) { throw "Empty sources.json at '${targetRef}'" }
+        $oldSources = $oldSourcesRaw | ConvertFrom-Json
+    } catch {
+        throw "Aborting rollback: could not read/parse sources.json at '${targetRef}': $($_.Exception.Message)"
+    }
 
     $oldExtEntry = if ($oldSources -and ((Get-PropNames $oldSources.external_skills) -contains $skillName)) { $oldSources.external_skills.$skillName } else { $null }
     $oldLocEntry = if ($oldSources -and ((Get-PropNames $oldSources.local_skills) -contains $skillName)) { $oldSources.local_skills.$skillName } else { $null }
