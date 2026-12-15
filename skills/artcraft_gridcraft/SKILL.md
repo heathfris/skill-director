@@ -1,7 +1,7 @@
 ---
 name: artcraft_gridcraft
 description: >-
-  使用 ArtCraft 纯 Rust 高性能电子表格引擎 GridCraft（v0.16.1，Excel 替代品）处理表格：支持 .xlsx/.csv/.tsv/.json/.html/.pdf 格式互转、读取工作表/区域/图表/表名元数据、直接打印单元格区域与公式、命令行实时计算 Excel 公式（eval）、执行缓存值与 XLSX 往返保真校验（check）、通过 JSONL 脚本无头批量修改表格，或通过 MCP 驱动。当用户说「用 gridcraft」「转换 xlsx/csv/pdf」「命令行算 Excel 公式」「读取表格区域/公式」「校验表格公式结果」「批量生成或修改电子表格」时使用。
+  使用 ArtCraft 纯 Rust 高性能电子表格引擎 GridCraft（Excel 替代品）处理表格：支持 .xlsx/.csv/.tsv/.json/.html/.pdf 格式互转、读取工作表/区域/图表/表名元数据、直接打印单元格区域与公式、命令行实时计算 Excel 公式（eval）、执行缓存值与 XLSX 往返保真校验（check）、通过 JSONL 脚本无头批量修改表格，或通过 MCP 驱动。当用户说「用 gridcraft」「转换 xlsx/csv/pdf」「命令行算 Excel 公式」「读取表格区域/公式」「校验表格公式结果」「批量生成或修改电子表格」时使用。
 ---
 
 # artcraft_gridcraft

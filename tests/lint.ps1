@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 param(
     [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
     [switch]$AllowBloatedWrappers
@@ -14,6 +14,17 @@ function Join-RelPath([string]$Base, [string]$Rel) {
 function Get-PropNames($Obj) {
     if ($null -eq $Obj) { return @() }
     return @($Obj.PSObject.Properties | ForEach-Object { $_.Name })
+}
+
+function Get-OptProp($Obj, [string]$Name) {
+    if ($null -eq $Obj) { return $null }
+    $p = $Obj.PSObject.Properties[$Name]
+    if ($null -eq $p) { return $null }
+    return $p.Value
+}
+
+function Test-HasProp($Obj, [string]$Name) {
+    return ($null -ne $Obj) -and ($null -ne $Obj.PSObject.Properties[$Name])
 }
 
 $skillsDir = Join-Path $RepoRoot "skills"
@@ -35,7 +46,34 @@ foreach ($f in $psFiles) {
     }
 }
 
-# 2. sources.json schema & JSON validity
+# 2. UTF-8 no-BOM & LF-only gate across all non-upstream text files (root, skills/, tests/, .github/)
+$textExts = @(".ps1", ".json", ".md", ".yml", ".yaml")
+$textFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+foreach ($f in (Get-ChildItem -LiteralPath $RepoRoot -File -ErrorAction SilentlyContinue)) {
+    if ($f.Extension.ToLowerInvariant() -in $textExts) { [void]$textFiles.Add($f) }
+}
+foreach ($sub in @("skills", "tests", ".github")) {
+    $subDir = Join-Path $RepoRoot $sub
+    if (Test-Path -LiteralPath $subDir -PathType Container) {
+        foreach ($f in (Get-ChildItem -LiteralPath $subDir -Recurse -File -ErrorAction SilentlyContinue)) {
+            if ($f.Extension.ToLowerInvariant() -in $textExts) { [void]$textFiles.Add($f) }
+        }
+    }
+}
+$rootPrefixLen = $RepoRoot.TrimEnd('\', '/').Length + 1
+foreach ($tf in $textFiles) {
+    $relPath = $tf.FullName.Substring($rootPrefixLen).Replace('\', '/')
+    $bytes = [System.IO.File]::ReadAllBytes($tf.FullName)
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+        Fail "UTF-8 BOM not allowed in '$relPath' (save as UTF-8 without BOM)"
+    }
+    $rawText = [System.Text.Encoding]::UTF8.GetString($bytes)
+    if ($rawText.Contains("`r`n")) {
+        Fail "CRLF line endings not allowed in '$relPath' (normalize to LF)"
+    }
+}
+
+# 3. sources.json schema & JSON validity
 $config = $null
 if (-not (Test-Path -LiteralPath $sourcesPath -PathType Leaf)) {
     Fail "Missing sources.json at $sourcesPath"
@@ -49,33 +87,41 @@ if (-not (Test-Path -LiteralPath $sourcesPath -PathType Leaf)) {
 
 $allTracked = @()
 if ($config) {
-    $namingRegex = '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$'
-    $repoRegex   = '^[^/\s]+/[^/\s]+$'
-    $markerRx    = '(?s)<!-- UPSTREAM_ENTRY_START rel="([^"]+)" -->.*?<!-- UPSTREAM_ENTRY_END -->'
-    $yamlDqValRx = '^(?:[^"\\\r\n]|\\(?:["\\/0abtnvfre _NLP]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))+$'
+    $namingRegex   = '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$'
+    $repoRegex     = '^[^/\s]+/[^/\s]+$'
+    $markerRx      = '(?s)<!-- UPSTREAM_ENTRY_START rel="([^"]+)" -->.*?<!-- UPSTREAM_ENTRY_END -->'
+    $yamlDqValRx   = '^(?:[^"\\\r\n]|\\(?:["\\/0abtnvfre _NLP]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))+$'
+    $shellMetaRx   = '[&|><;`$]'
 
-    if ($null -eq $config.series)          { Fail "sources.json missing 'series'" }
-    if ($null -eq $config.local_skills)    { Fail "sources.json missing 'local_skills'" }
-    if ($null -eq $config.external_skills) { Fail "sources.json missing 'external_skills'" }
+    $seriesObj  = Get-OptProp $config "series"
+    $localObj   = Get-OptProp $config "local_skills"
+    $extObj     = Get-OptProp $config "external_skills"
+    $targetsObj = Get-OptProp $config "agent_targets"
+
+    if ($null -eq $seriesObj)  { Fail "sources.json missing 'series'" }
+    if ($null -eq $localObj)   { Fail "sources.json missing 'local_skills'" }
+    if ($null -eq $extObj)     { Fail "sources.json missing 'external_skills'" }
 
     # agent_targets schema
-    if ($null -eq $config.agent_targets) {
+    if ($null -eq $targetsObj) {
         Fail "sources.json missing 'agent_targets'"
     } else {
-        foreach ($ap in $config.agent_targets.PSObject.Properties) {
+        foreach ($ap in $targetsObj.PSObject.Properties) {
             $aName = $ap.Name; $aVal = $ap.Value
-            if (-not $aVal.path -or "$($aVal.path)".Trim().Length -eq 0) {
+            $aPath = Get-OptProp $aVal "path"
+            $aMode = Get-OptProp $aVal "mode"
+            if (-not $aPath -or "$aPath".Trim().Length -eq 0) {
                 Fail "agent_targets.$aName : missing path"
             }
-            if ($aVal.mode -notin @("copy", "junction")) {
-                Fail "agent_targets.$aName : invalid mode '$($aVal.mode)' (expected copy or junction)"
+            if ($aMode -notin @("copy", "junction")) {
+                Fail "agent_targets.$aName : invalid mode '$aMode' (expected copy or junction)"
             }
         }
     }
 
-    $seriesKeys = Get-PropNames $config.series
-    $localKeys  = Get-PropNames $config.local_skills
-    $extKeys    = Get-PropNames $config.external_skills
+    $seriesKeys = Get-PropNames $seriesObj
+    $localKeys  = Get-PropNames $localObj
+    $extKeys    = Get-PropNames $extObj
     $allTracked = @($localKeys + $extKeys)
 
     # Duplicate check between local_skills and external_skills
@@ -104,8 +150,8 @@ if ($config) {
 
     # Validate each registered skill's metadata, SKILL.md, openai.yaml, and wrapper purity
     foreach ($group in @(
-        @{ kind = "local";    map = $config.local_skills },
-        @{ kind = "external"; map = $config.external_skills }
+        @{ kind = "local";    map = $localObj },
+        @{ kind = "external"; map = $extObj }
     )) {
         if ($null -eq $group.map) { continue }
         foreach ($p in $group.map.PSObject.Properties) {
@@ -113,38 +159,61 @@ if ($config) {
             $entry = $p.Value
             $prefix = ($name -split '_', 2)[0]
 
-            if ($entry.series -ne $prefix) {
-                Fail "$name : sources.json series '$($entry.series)' does not match prefix '$prefix'"
+            $entrySeries  = Get-OptProp $entry "series"
+            $entrySummary = Get-OptProp $entry "summary"
+            $entryRuntime = Get-OptProp $entry "runtime"
+
+            if ($entrySeries -ne $prefix) {
+                Fail "$name : sources.json series '$entrySeries' does not match prefix '$prefix'"
             }
-            if ($entry.series -notin $seriesKeys) {
-                Fail "$name : series '$($entry.series)' is not registered in sources.json.series"
+            if ($entrySeries -notin $seriesKeys) {
+                Fail "$name : series '$entrySeries' is not registered in sources.json.series"
             }
-            if (-not $entry.summary -or "$($entry.summary)".Trim().Length -lt 4) {
+            if (-not $entrySummary -or "$entrySummary".Trim().Length -lt 4) {
                 Fail "$name : missing or empty summary in sources.json"
             }
 
-            if ($entry.runtime) {
+            if ($entryRuntime) {
                 [void]$runtimeSkills.Add($name)
-                if (-not $entry.runtime.dir -or "$($entry.runtime.dir)".Trim().Length -eq 0) {
+                $rtDir     = Get-OptProp $entryRuntime "dir"
+                $rtRelRepo = Get-OptProp $entryRuntime "release_repo"
+                $rtVerify  = Get-OptProp $entryRuntime "verify"
+                if (-not $rtDir -or "$rtDir".Trim().Length -eq 0) {
                     Fail "$name : runtime missing 'dir'"
                 }
-                if ($entry.runtime.release_repo -and ($entry.runtime.release_repo -notmatch $repoRegex)) {
-                    Fail "$name : runtime.release_repo '$($entry.runtime.release_repo)' must be 'owner/repo'"
+                if ($rtRelRepo -and ("$rtRelRepo" -notmatch $repoRegex)) {
+                    Fail "$name : runtime.release_repo '$rtRelRepo' must be 'owner/repo'"
+                }
+                if ($rtVerify -and ("$rtVerify" -match $shellMetaRx)) {
+                    Fail "$name : runtime.verify contains disallowed shell metacharacter(s): '$rtVerify'"
                 }
             }
 
+            $entryUpDir = Get-OptProp $entry "upstream_dir"
             if ($group.kind -eq "external") {
-                if (-not $entry.repo -or ($entry.repo -notmatch $repoRegex)) {
-                    Fail "$name : external_skills entry missing or invalid repo ('$($entry.repo)', expected owner/repo)"
+                $entryRepo   = Get-OptProp $entry "repo"
+                $entryBranch = Get-OptProp $entry "branch"
+                $entryUpName = Get-OptProp $entry "upstream_name"
+                if (-not $entryRepo -or ("$entryRepo" -notmatch $repoRegex)) {
+                    Fail "$name : external_skills entry missing or invalid repo ('$entryRepo', expected owner/repo)"
                 }
-                if (-not $entry.upstream_dir -or "$($entry.upstream_dir)".Trim().Length -eq 0) {
+                if (-not $entryBranch -or "$entryBranch".Trim().Length -eq 0) {
+                    Fail "$name : external_skills entry missing 'branch'"
+                }
+                if (-not $entryUpName -or "$entryUpName".Trim().Length -eq 0) {
+                    Fail "$name : external_skills entry missing 'upstream_name'"
+                }
+                if (-not (Test-HasProp $entry "subpath") -or $null -eq (Get-OptProp $entry "subpath")) {
+                    Fail "$name : external_skills entry missing 'subpath' property"
+                }
+                if (-not $entryUpDir -or "$entryUpDir".Trim().Length -eq 0) {
                     Fail "$name : external_skills entry missing upstream_dir"
                 } else {
-                    $normUpDir = ($entry.upstream_dir -replace '\\', '/').TrimEnd('/')
+                    $normUpDir = ("$entryUpDir" -replace '\\', '/').TrimEnd('/')
                     [void]$trackedUpstreamDirs.Add($normUpDir)
                     $upDirAbs = Join-RelPath $RepoRoot $normUpDir
                     if (-not (Test-Path -LiteralPath $upDirAbs -PathType Container)) {
-                        Fail "$name : upstream_dir missing on disk ($($entry.upstream_dir))"
+                        Fail "$name : upstream_dir missing on disk ($entryUpDir)"
                     }
                 }
             }
@@ -153,12 +222,12 @@ if ($config) {
             $mdPath = Join-Path $sDir "SKILL.md"
             $yamlPath = Join-RelPath $sDir "agents/openai.yaml"
 
-            # SKILL.md frontmatter + wrapper marker/purity checks
+            # SKILL.md frontmatter + wrapper marker/purity checks (CRLF-normalized before regex)
             if (-not (Test-Path -LiteralPath $mdPath -PathType Leaf)) {
                 Fail "$name : missing SKILL.md"
             } else {
-                $rawMd = Get-Content -Raw -Encoding UTF8 $mdPath
-                if ($rawMd -notmatch '(?s)\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\z)') {
+                $rawMd = ((Get-Content -Raw -Encoding UTF8 $mdPath) -replace "`r`n", "`n" -replace "`r", "`n")
+                if ($rawMd -notmatch '(?s)\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\z)') {
                     Fail "$name : SKILL.md missing valid YAML frontmatter delimited by ---"
                 } else {
                     $fm = $Matches[1]
@@ -166,7 +235,7 @@ if ($config) {
                         Fail "$name : SKILL.md frontmatter 'name:' does not match '$name'"
                     }
                     $hasInlineDesc = $fm -match '(?m)^description:[ \t]*(?![>|][+-]?[ \t]*$)\S'
-                    $hasBlockDesc  = $fm -match '(?m)^description:[ \t]*[>|][+-]?[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]+\S'
+                    $hasBlockDesc  = $fm -match '(?m)^description:[ \t]*[>|][+-]?[ \t]*\n(?:[ \t]*\n)*[ \t]+\S'
                     if (-not ($hasInlineDesc -or $hasBlockDesc)) {
                         Fail "$name : SKILL.md missing or blank frontmatter 'description:'"
                     }
@@ -177,8 +246,8 @@ if ($config) {
                         Fail "$name : external wrapper SKILL.md missing paired UPSTREAM_ENTRY_START/END markers"
                     } else {
                         $relUp = ($Matches[1] -replace '\\', '/')
-                        if ($entry.upstream_dir) {
-                            $expectedRel = (($entry.upstream_dir -replace '\\', '/').TrimEnd('/')) + "/SKILL.md"
+                        if ($entryUpDir) {
+                            $expectedRel = (("$entryUpDir" -replace '\\', '/').TrimEnd('/')) + "/SKILL.md"
                             if ($relUp -ne $expectedRel) {
                                 Fail "$name : UPSTREAM_ENTRY_START rel '$relUp' does not match expected '$expectedRel'"
                             }
@@ -190,7 +259,7 @@ if ($config) {
                     }
 
                     if (-not $AllowBloatedWrappers) {
-                        $body = ($rawMd -replace '(?s)\A---[ \t]*\r?\n.*?\r?\n---[ \t]*(?:\r?\n|\z)', '')
+                        $body = ($rawMd -replace '(?s)\A---[ \t]*\n.*?\n---[ \t]*(?:\n|\z)', '')
                         if ($body -match '(?m)^\s*(```|~~~)') {
                             Fail "$name : wrapper body embeds fenced code block (violates pure pointer rule; keep wrappers free of MCP-conflicting CLI blocks)"
                         }
@@ -202,12 +271,12 @@ if ($config) {
                 }
             }
 
-            # agents/openai.yaml structure & sources.json parity
+            # agents/openai.yaml structure & sources.json parity (CRLF-normalized before regex)
             if (-not (Test-Path -LiteralPath $yamlPath -PathType Leaf)) {
                 Fail "$name : missing agents/openai.yaml"
             } else {
-                $rawYaml = Get-Content -Raw -Encoding UTF8 $yamlPath
-                $yamlLines = @($rawYaml -split '\r?\n')
+                $rawYaml = ((Get-Content -Raw -Encoding UTF8 $yamlPath) -replace "`r`n", "`n" -replace "`r", "`n")
+                $yamlLines = @($rawYaml -split "`n")
                 if ($rawYaml -match "`t") {
                     Fail "$name : agents/openai.yaml contains raw tab character (invalid YAML indentation)"
                 }
@@ -231,8 +300,8 @@ if ($config) {
                     $sdVal = $Matches[1]
                     if ($sdVal -cnotmatch $yamlDqValRx) {
                         Fail "$name : agents/openai.yaml short_description has invalid YAML double-quoted escaping or unescaped quotes"
-                    } elseif ($entry.summary) {
-                        $expectedSd = (("$($entry.summary)" -replace '[\r\n\t]+', ' ').Trim() -replace '\\', '\\' -replace '"', '\"')
+                    } elseif ($entrySummary) {
+                        $expectedSd = (("$entrySummary" -replace '[\r\n\t]+', ' ').Trim() -replace '\\', '\\' -replace '"', '\"')
                         if ($sdVal -ne $expectedSd) {
                             Fail "$name : agents/openai.yaml short_description out of sync with sources.json summary"
                         }
@@ -242,7 +311,7 @@ if ($config) {
         }
     }
 
-    # 3. Orphan upstream/<repoSlug>/<skillDir> (and empty top-level upstream/<repoSlug>) detection
+    # 4. Orphan upstream/<repoSlug>/<skillDir> (and empty top-level upstream/<repoSlug>) detection
     $upstreamRoot = Join-Path $RepoRoot "upstream"
     if (Test-Path -LiteralPath $upstreamRoot -PathType Container) {
         foreach ($repoDir in (Get-ChildItem -Path $upstreamRoot -Directory)) {
@@ -260,11 +329,11 @@ if ($config) {
         }
     }
 
-    # 4. Bidirectional README.md sync check
+    # 5. Bidirectional README.md sync check (skill links + runtime dependency table)
     if (-not (Test-Path -LiteralPath $readmePath -PathType Leaf)) {
         Fail "Missing README.md"
     } else {
-        $readmeText = Get-Content -Raw -Encoding UTF8 $readmePath
+        $readmeText = ((Get-Content -Raw -Encoding UTF8 $readmePath) -replace "`r`n", "`n" -replace "`r", "`n")
         # Forward: every tracked skill must appear
         foreach ($t in $allTracked) {
             if ($readmeText -notmatch [regex]::Escape("[``$t``](skills/$t/SKILL.md)")) {
@@ -283,15 +352,25 @@ if ($config) {
                 Fail "README.md contains stale/unknown skill entry '$label' (run director.ps1 -GenReadme)"
             }
         }
-        # Reverse: runtime dependency table must not reference deleted/unknown skills
-        if ($readmeText -match '(?s)## 本地引擎依赖.*?(?=\r?\n## |\z)') {
+        # Bidirectional: runtime dependency table parity
+        $hasRtSection = $readmeText -match '(?s)## 本地引擎依赖.*?(?=\n## |\z)'
+        if ($hasRtSection) {
             $rtSection = $Matches[0]
+            $readmeRtSkills = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             foreach ($rm in [regex]::Matches($rtSection, '(?m)^\|\s*`([a-z0-9]+_[a-z0-9-]+)`\s*\|')) {
                 $rtName = $rm.Groups[1].Value
+                [void]$readmeRtSkills.Add($rtName)
                 if (-not $runtimeSkills.Contains($rtName)) {
                     Fail "README.md runtime table contains stale/unknown skill '$rtName' (run director.ps1 -GenReadme)"
                 }
             }
+            foreach ($rs in $runtimeSkills) {
+                if (-not $readmeRtSkills.Contains($rs)) {
+                    Fail "README.md runtime table missing skill '$rs' (run director.ps1 -GenReadme)"
+                }
+            }
+        } elseif ($runtimeSkills.Count -gt 0) {
+            Fail "README.md missing '## 本地引擎依赖' section for $($runtimeSkills.Count) runtime skill(s) (run director.ps1 -GenReadme)"
         }
     }
 }

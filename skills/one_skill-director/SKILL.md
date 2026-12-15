@@ -6,7 +6,8 @@ description: >-
 
 # one_skill-director
 
-- **总仓**：`D:\project_vibecoding\121326_skill-director`
-- **主控脚本**：`skills/one_skill-director/scripts/director.ps1`（参数见脚本顶部 `param(...)`；**默认自动走 GitHub PR → 等 CI 绿灯 → 自动合并回 `main`**，想人工点合并加 `-NoMerge`，仅本地提交加 `-LocalOnly`）
+- **总仓**：`D:\project_vibecoding\121326_skill-director`（从任意 Agent 目录调用 `director.ps1` 时自动通过 `.skill-director-managed.json` 回锚到真仓执行）
+- **主控脚本**：`skills/one_skill-director/scripts/director.ps1`（参数见顶部 `param(...)`；**默认自动走 GitHub PR → 等 CI 绿灯 → 自动合并回 `main` → 同步三端 Agent**，人工点合并加 `-NoMerge`，仅本地提交加 `-LocalOnly`）
+- **常用增强**：`-Add` 支持直接粘贴 GitHub URL、自动提取简介、及 `-FromPath <dir>` 一键收编野生 skill；`-CheckOnly`/`-Update`/`-Doctor` 支持 `-Skill a,b` 批量操作；`-Doctor -SyncVersions` 可将本机已升级引擎版本同步写回 `sources.json`。
 - **自动化门禁（必跑）**：`pwsh -NoProfile -File tests/lint.ps1` 与 `pwsh -NoProfile -File tests/director.Tests.ps1`
-- **仅余人工判断项**：用户未起名时自动拟 `<series>_<kebab-case>` 英文短名；外部艺名壳保持纯指针（绝不塞 CLI 代码块干扰 MCP 默认配置）；`-Add -Repo` 自动识别仓库有无 `SKILL.md`（有则建艺名壳追 commit，无则建本地 skill 追 GitHub Release）。
+- **仅余人工判断项**：用户未起名时自动拟 `<series>_<kebab-case>` 英文短名；外部艺名壳保持纯指针（绝不塞 CLI 代码块干扰 MCP 默认配置）；`-Add -Repo` 自动识别仓库有无 `SKILL.md`（有则建艺名壳按 subpath 追 commit，无则建本地 skill 追 GitHub Release）。
