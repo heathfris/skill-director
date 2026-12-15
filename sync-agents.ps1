@@ -176,6 +176,7 @@ if ($null -eq $agentTargets) {
 
 $knownAgents = @($agentTargets.PSObject.Properties | ForEach-Object Name)
 if ($Agents) {
+    $Agents = @($Agents | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $unknownAgents = @($Agents | Where-Object { $knownAgents -notcontains $_ })
     if ($unknownAgents.Count -gt 0) {
         throw "Unknown agent target(s): $($unknownAgents -join ', '). Valid targets: $($knownAgents -join ', ')"
@@ -316,6 +317,9 @@ foreach ($prop in $agentTargets.PSObject.Properties) {
         }
 
         # Link or copy each managed skill
+        if ($mode -notin @("junction", "copy")) {
+            throw "Unsupported mode '$mode' for agent '$agentName' (expected 'junction' or 'copy')"
+        }
         $updatedCount = 0
         $unchangedCount = 0
         $skippedCount = 0

@@ -68,8 +68,8 @@ foreach ($tf in $textFiles) {
         Fail "UTF-8 BOM not allowed in '$relPath' (save as UTF-8 without BOM)"
     }
     $rawText = [System.Text.Encoding]::UTF8.GetString($bytes)
-    if ($rawText.Contains("`r`n")) {
-        Fail "CRLF line endings not allowed in '$relPath' (normalize to LF)"
+    if ($rawText.Contains("`r")) {
+        Fail "CR/CRLF line endings not allowed in '$relPath' (normalize to LF)"
     }
 }
 
@@ -91,7 +91,7 @@ if ($config) {
     $repoRegex     = '^[^/\s]+/[^/\s]+$'
     $markerRx      = '(?s)<!-- UPSTREAM_ENTRY_START rel="([^"]+)" -->.*?<!-- UPSTREAM_ENTRY_END -->'
     $yamlDqValRx   = '^(?:[^"\\\r\n]|\\(?:["\\/0abtnvfre _NLP]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))+$'
-    $shellMetaRx   = '[&|><;`$]'
+    $shellMetaRx   = '[&|><;`$\r\n]'
 
     $seriesObj  = Get-OptProp $config "series"
     $localObj   = Get-OptProp $config "local_skills"

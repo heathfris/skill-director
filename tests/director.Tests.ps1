@@ -307,8 +307,9 @@ try {
         Assert-True (Test-Path -LiteralPath $juncParent) "Malicious '..' manifest entry deleted parent directory!"
         Assert-True (Test-Path -LiteralPath $juncTarget) "Malicious '' manifest entry deleted target directory!"
 
-        # 10f. Unknown -Agents rejection & -DryRun
+        # 10f. Unknown -Agents rejection, comma-separated -Agents & -DryRun
         [void](Invoke-Script -File $syncScript -ArgList @("-Agents", "nonexistent_agent", "-DryRun") -ExpectFail -Label "sync-agents unknown agent")
+        [void](Invoke-Script -File $syncScript -ArgList @("-Agents", "test_copy,test_junc", "-DryRun") -Label "sync-agents comma-separated -Agents")
         [void](Invoke-Script -File $syncScript -ArgList @("-DryRun") -Label "sync-agents -DryRun")
     } finally {
         Write-Utf8Lf -Path $sourcesPath -Content $origSourcesForSync
@@ -341,12 +342,15 @@ try {
     Assert-True ($staleOut -match 'zzzghost_stale') "Expected stale README skill failure: $staleOut"
     Write-Utf8Lf -Path $readmePath -Content $origReadme
 
-    # 11e. Invalid openai.yaml (raw tab / unescaped quote)
+    # 11e. Invalid openai.yaml (raw tab checked separately from bad YAML escaping)
     $testYaml = [System.IO.Path]::Combine($tempDir, "skills", "zzzother_json-lint", "agents", "openai.yaml")
     $origTestYaml = Get-Content -Raw -Encoding UTF8 $testYaml
-    Write-Utf8Lf -Path $testYaml -Content "interface:`n`tdisplay_name: `"zzzother_json-lint`"`n  short_description: `"bad `"quote`"`"`n"
-    $yamlOut = Invoke-Script -File $lintScript -ArgList @("-RepoRoot", $tempDir) -ExpectFail -Label "Lint invalid openai.yaml"
-    Assert-True ($yamlOut -match 'openai\.yaml') "Expected openai.yaml failure: $yamlOut"
+    Write-Utf8Lf -Path $testYaml -Content "interface:`n`tdisplay_name: `"zzzother_json-lint`"`n  short_description: `"ok`"`n"
+    $yamlTabOut = Invoke-Script -File $lintScript -ArgList @("-RepoRoot", $tempDir) -ExpectFail -Label "Lint openai.yaml raw tab"
+    Assert-True ($yamlTabOut -match 'raw tab') "Expected raw tab failure: $yamlTabOut"
+    Write-Utf8Lf -Path $testYaml -Content "interface:`n  display_name: `"zzzother_json-lint`"`n  short_description: `"bad \path`"`n"
+    $yamlEscOut = Invoke-Script -File $lintScript -ArgList @("-RepoRoot", $tempDir) -ExpectFail -Label "Lint openai.yaml invalid escape"
+    Assert-True ($yamlEscOut -match 'double-quoted escaping') "Expected YAML escaping failure: $yamlEscOut"
     Write-Utf8Lf -Path $testYaml -Content $origTestYaml
 
     # 11f. Empty top-level orphan upstream/empty__repo
@@ -364,7 +368,7 @@ try {
     Assert-True ($bomOut -match 'UTF-8 BOM') "Expected UTF-8 BOM failure: $bomOut"
     Write-Utf8Lf -Path $bomTarget -Content $origBomTarget
 
-    # 11h. Shell metacharacter in runtime.verify rejection
+    # 11h. Shell metacharacter & newline injection in runtime.verify rejection
     $origSrcMeta = Get-Content -Raw -Encoding UTF8 $sourcesPath
     $badMetaCfg = $origSrcMeta | ConvertFrom-Json
     $badMetaCfg.local_skills."zzzother_json-lint" | Add-Member -NotePropertyName "runtime" -NotePropertyValue ([PSCustomObject]@{
@@ -376,6 +380,10 @@ try {
     Write-Utf8Lf -Path $sourcesPath -Content (($badMetaCfg | ConvertTo-Json -Depth 10) + "`n")
     $metaOut = Invoke-Script -File $lintScript -ArgList @("-RepoRoot", $tempDir) -ExpectFail -Label "Lint runtime.verify shell metachar rejection"
     Assert-True ($metaOut -match 'metacharacter') "Expected runtime.verify metacharacter failure: $metaOut"
+    $badMetaCfg.local_skills."zzzother_json-lint".runtime.verify = "echo ok`nwhoami"
+    Write-Utf8Lf -Path $sourcesPath -Content (($badMetaCfg | ConvertTo-Json -Depth 10) + "`n")
+    $nlOut = Invoke-Script -File $lintScript -ArgList @("-RepoRoot", $tempDir) -ExpectFail -Label "Lint runtime.verify newline injection rejection"
+    Assert-True ($nlOut -match 'metacharacter') "Expected runtime.verify newline metacharacter failure: $nlOut"
     Write-Utf8Lf -Path $sourcesPath -Content $origSrcMeta
 
     # 11i. Empty external_skills: {} passes cleanly (no @($null) crash)
