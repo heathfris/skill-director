@@ -1,14 +1,23 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 param(
     [string[]]$Agents,
     [switch]$DryRun,
-    [switch]$ForceOverwrite
+    [switch]$ForceOverwrite,
+    [switch]$CreateParents
 )
 
 $ErrorActionPreference = "Stop"
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8NoBom
 $OutputEncoding = $utf8NoBom
+
+function Get-OptProp {
+    param($Obj, [string]$Name, $Default = $null)
+    if ($null -eq $Obj) { return $Default }
+    $p = $Obj.PSObject.Properties[$Name]
+    if ($null -eq $p) { return $Default }
+    return $p.Value
+}
 
 function Join-RelPath {
     param([string]$Base, [string]$Rel)
@@ -73,11 +82,15 @@ function Resolve-TargetPath {
 function Get-DirSignature {
     param([string]$Dir)
     $baseLen = $Dir.TrimEnd('\', '/').Length + 1
-    $files = Get-ChildItem -LiteralPath $Dir -Recurse -File -Force | Sort-Object FullName
-    $entries = foreach ($f in $files) {
-        $rel = $f.FullName.Substring($baseLen).Replace('\', '/')
-        $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
-        "$rel|$($f.Length)|$hash"
+    $items = Get-ChildItem -LiteralPath $Dir -Recurse -Force | Sort-Object FullName
+    $entries = foreach ($it in $items) {
+        $rel = $it.FullName.Substring($baseLen).Replace('\', '/')
+        if ($it.PSIsContainer) {
+            "D|$rel"
+        } else {
+            $hash = (Get-FileHash -LiteralPath $it.FullName -Algorithm SHA256).Hash
+            "F|$rel|$($it.Length)|$hash"
+        }
     }
     return ($entries -join "`n")
 }
@@ -130,6 +143,23 @@ function Copy-DirAtomic {
     }
 }
 
+function Write-ManagedManifest {
+    param(
+        [string]$Path,
+        [string]$RepoRoot,
+        [string]$Mode,
+        [string[]]$Managed
+    )
+    $manifestObj = [ordered]@{
+        repo_root = $RepoRoot
+        synced_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
+        mode      = $Mode
+        managed   = @($Managed)
+    }
+    $manifestJson = (($manifestObj | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n"
+    [System.IO.File]::WriteAllText($Path, $manifestJson, $utf8NoBom)
+}
+
 $repoRoot = $PSScriptRoot
 $skillsDir = Join-Path $repoRoot "skills"
 $sourcesPath = Join-Path $skillsDir "one_skill-director" "sources.json"
@@ -139,8 +169,12 @@ if (-not (Test-Path -LiteralPath $sourcesPath -PathType Leaf)) {
 }
 
 $config = Get-Content -Raw -Encoding UTF8 -LiteralPath $sourcesPath | ConvertFrom-Json
+$agentTargets = Get-OptProp $config "agent_targets"
+if ($null -eq $agentTargets) {
+    throw "Missing 'agent_targets' in $sourcesPath"
+}
 
-$knownAgents = @($config.agent_targets.PSObject.Properties | ForEach-Object Name)
+$knownAgents = @($agentTargets.PSObject.Properties | ForEach-Object Name)
 if ($Agents) {
     $unknownAgents = @($Agents | Where-Object { $knownAgents -notcontains $_ })
     if ($unknownAgents.Count -gt 0) {
@@ -178,7 +212,8 @@ Get-ChildItem -LiteralPath $skillsDir -Directory | ForEach-Object {
 
     if ($updated -cne $raw) {
         if (-not $DryRun) {
-            [System.IO.File]::WriteAllText($skillMd, $updated, $utf8NoBom)
+            $normUpdated = ($updated -replace "`r`n", "`n" -replace "`r", "`n")
+            [System.IO.File]::WriteAllText($skillMd, $normUpdated, $utf8NoBom)
         }
         $rewrittenCount++
     }
@@ -192,6 +227,7 @@ if ($rewrittenCount -gt 0) {
 }
 
 # 2. Collect managed skill directories from repo/skills
+$skillNameRx = '^[a-z0-9]+_[a-z0-9]+(-[a-z0-9]+)*$'
 $managedSkills = @(Get-ChildItem -LiteralPath $skillsDir -Directory | Select-Object -ExpandProperty Name | Sort-Object)
 $normSkillsRoot = (Normalize-LinkTarget $skillsDir) + [System.IO.Path]::DirectorySeparatorChar
 
@@ -199,24 +235,46 @@ $normSkillsRoot = (Normalize-LinkTarget $skillsDir) + [System.IO.Path]::Director
 Write-Output "=== SYNCING SKILLS TO AGENTS ==="
 $failedAgents = [System.Collections.Generic.List[string]]::new()
 
-foreach ($prop in $config.agent_targets.PSObject.Properties) {
+foreach ($prop in $agentTargets.PSObject.Properties) {
     $agentName = $prop.Name
     $target = $prop.Value
 
     if ($Agents -and ($Agents -notcontains $agentName)) { continue }
-    if (-not $target.enabled) {
+    $isEnabled = [bool](Get-OptProp $target "enabled" $false)
+    if (-not $isEnabled) {
         Write-Output "[SKIP] $agentName (disabled)"
         continue
     }
 
-    try {
-        $targetDir = Resolve-TargetPath -RawPath $target.path
-        $mode = if ($target.mode) { $target.mode } else { "junction" }
-        $parentDir = Split-Path -Parent $targetDir
+    $manifestPath = ""
+    $manifestCorrupt = $false
+    $prevManaged = @()
+    $effectiveManaged = [System.Collections.Generic.List[string]]::new()
+    $syncLoopEntered = $false
+    $syncCompleted = $false
+    $targetDir = ""
+    $mode = "junction"
 
-        if (-not $parentDir -or -not (Test-Path -LiteralPath $parentDir -PathType Container)) {
-            Write-Output "[SKIP] $agentName (parent missing: $parentDir)"
+    try {
+        $rawTargetPath = Get-OptProp $target "path" ""
+        $targetDir = Resolve-TargetPath -RawPath "$rawTargetPath"
+        $cfgMode = Get-OptProp $target "mode" ""
+        $mode = if ($cfgMode) { "$cfgMode" } else { "junction" }
+        $parentDir = if ($targetDir) { Split-Path -Parent $targetDir } else { "" }
+
+        if (-not $parentDir) {
+            Write-Output "[SKIP] $agentName (invalid target path: $targetDir)"
             continue
+        }
+        if (-not (Test-Path -LiteralPath $parentDir -PathType Container)) {
+            if ($CreateParents) {
+                if (-not $DryRun) {
+                    New-Item -ItemType Directory -Path $parentDir -Force | Out-Null
+                }
+            } else {
+                Write-Output "[SKIP] $agentName (parent missing: $parentDir; pass -CreateParents to initialize)"
+                continue
+            }
         }
         if (-not (Test-Path -LiteralPath $targetDir -PathType Container)) {
             if (-not $DryRun) {
@@ -225,12 +283,11 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
         }
 
         $manifestPath = Join-Path $targetDir ".skill-director-managed.json"
-        $prevManaged = @()
-        $manifestCorrupt = $false
         if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
             try {
                 $prevJson = Get-Content -Raw -Encoding UTF8 -LiteralPath $manifestPath | ConvertFrom-Json
-                if ($prevJson.managed) { $prevManaged = @($prevJson.managed) }
+                $prevManagedProp = Get-OptProp $prevJson "managed"
+                if ($prevManagedProp) { $prevManaged = @($prevManagedProp) }
             } catch {
                 $manifestCorrupt = $true
                 Write-Warning "[$agentName] Corrupt manifest at $manifestPath ($($_.Exception.Message)); skipping stale prune and manifest overwrite."
@@ -240,6 +297,10 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
         # Prune previously managed skills that were deleted/renamed from repo
         if (-not $manifestCorrupt) {
             foreach ($oldName in $prevManaged) {
+                if ("$oldName" -notmatch $skillNameRx) {
+                    Write-Warning "[$agentName] Skipping invalid manifest entry '$oldName' during prune"
+                    continue
+                }
                 if ($managedSkills -notcontains $oldName) {
                     $stalePath = Join-Path $targetDir $oldName
                     if (Get-PathItemNoFollow -Path $stalePath) {
@@ -258,7 +319,7 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
         $updatedCount = 0
         $unchangedCount = 0
         $skippedCount = 0
-        $effectiveManaged = [System.Collections.Generic.List[string]]::new()
+        $syncLoopEntered = $true
 
         foreach ($name in $managedSkills) {
             $srcPath = Join-Path $skillsDir $name
@@ -310,15 +371,9 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
             }
         }
 
+        $syncCompleted = $true
         if (-not $DryRun -and -not $manifestCorrupt) {
-            $manifestObj = [ordered]@{
-                repo_root = $repoRoot
-                synced_at = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
-                mode      = $mode
-                managed   = @($effectiveManaged)
-            }
-            $manifestJson = (($manifestObj | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n"
-            [System.IO.File]::WriteAllText($manifestPath, $manifestJson, $utf8NoBom)
+            Write-ManagedManifest -Path $manifestPath -RepoRoot $repoRoot -Mode $mode -Managed @($effectiveManaged)
         }
 
         $skipSuffix = if ($skippedCount -gt 0) { ", $skippedCount skipped" } else { "" }
@@ -330,6 +385,22 @@ foreach ($prop in $config.agent_targets.PSObject.Properties) {
     } catch {
         $failedAgents.Add($agentName)
         Write-Error "[$agentName] Sync failed: $($_.Exception.Message)" -ErrorAction Continue
+    } finally {
+        # Persist partial manifest on mid-loop failure so newly copied skills are not orphaned on retry
+        if (-not $DryRun -and -not $manifestCorrupt -and $syncLoopEntered -and -not $syncCompleted -and $manifestPath) {
+            try {
+                $partialSet = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+                foreach ($n in $effectiveManaged) { [void]$partialSet.Add($n) }
+                foreach ($old in $prevManaged) {
+                    if (("$old" -match $skillNameRx) -and (Get-PathItemNoFollow -Path (Join-Path $targetDir $old))) {
+                        [void]$partialSet.Add("$old")
+                    }
+                }
+                Write-ManagedManifest -Path $manifestPath -RepoRoot $repoRoot -Mode $mode -Managed @($partialSet)
+            } catch {
+                Write-Warning "[$agentName] Failed to persist partial manifest: $($_.Exception.Message)"
+            }
+        }
     }
 }
 

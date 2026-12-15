@@ -18,7 +18,7 @@ Use the local portable `yt-dlp` installation at `D:\project_github\yt-dlp` to do
 - **Working directory**: `D:\project_github\yt-dlp`
 - **Executable**: `D:\project_github\yt-dlp\yt-dlp.exe`
 - **Config file**: `D:\project_github\yt-dlp\yt-dlp.conf` (loaded automatically when running from `D:\project_github\yt-dlp`; configures `--ignore-config`, Node.js runtime, FFmpeg location, and `--no-playlist`)
-- **Output directory**: `D:\idm下载`
+- **Output directory**: Default to `$HOME\Downloads` (or `D:\idm下载` if it exists on the current machine, or any folder specified by the user)
 
 ## Download Procedure
 
@@ -26,8 +26,9 @@ Use the local portable `yt-dlp` installation at `D:\project_github\yt-dlp` to do
 2. **Run `yt-dlp.exe` from `D:\project_github\yt-dlp`** using PowerShell:
    - **Default (highest quality + auto-merge separate audio/video into one file)**:
      ```powershell
+     $outDir = if (Test-Path 'D:\idm下载') { 'D:\idm下载' } else { Join-Path $HOME 'Downloads' }
      Set-Location 'D:\project_github\yt-dlp'
-     .\yt-dlp.exe -P "D:\idm下载" -f "bv*+ba/b" "<VIDEO_URL>"
+     .\yt-dlp.exe -P $outDir -f "bv*+ba/b" "<VIDEO_URL>"
      ```
    - Try sandboxed execution first. If it fails due to network or local proxy access restrictions, re-run with `BypassSandbox: true`.
 3. **Optional overrides** (only when the user explicitly requests them):
@@ -37,7 +38,7 @@ Use the local portable `yt-dlp` installation at `D:\project_github\yt-dlp` to do
    - **Download entire playlist**: `.\yt-dlp.exe -f "bv*+ba/b" --yes-playlist "<PLAYLIST_URL>"`
 4. **Verify the result**:
    - Ensure `yt-dlp.exe` exited with code `0`.
-   - List `D:\idm下载` to confirm a single merged output file was created (and no unmerged partial `.f*` streams remain).
+   - List the output directory (`$outDir`) to confirm a single merged output file was created (and no unmerged partial `.f*` streams remain).
    - Report the downloaded file path (as a clickable link), filename, and file size to the user.
 
 ## Troubleshooting

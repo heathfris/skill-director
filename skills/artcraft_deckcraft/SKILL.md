@@ -1,7 +1,7 @@
 ---
 name: artcraft_deckcraft
 description: >-
-  使用 ArtCraft 纯 Rust 现代演示文稿与幻灯片引擎 DeckCraft（v0.20.0，PowerPoint / Keynote 替代品）：支持读写 .deckcraft 与 .pptx 文件、查看幻灯片/版式/主题元数据（info）、通过无头命令批量创建与修改幻灯片并保存（run）、将幻灯片页面及切换转场动画帧渲染为 PNG 预览（render / render-transition）、按扩展名转换导出格式（convert，如 PDF/PPTX），以及通过 MCP 或 --control 桥接实时应用。当用户说「用 deckcraft」「做 PPT / 演示文稿」「读取/转换 pptx」「把 PPT 渲染成 PNG 图片检查排版」「批量生成幻灯片」时使用。
+  使用 ArtCraft 纯 Rust 现代演示文稿与幻灯片引擎 DeckCraft（PowerPoint / Keynote 替代品）：支持读写 .deckcraft 与 .pptx 文件、查看幻灯片/版式/主题元数据（info）、通过无头命令批量创建与修改幻灯片并保存（run）、将幻灯片页面及切换转场动画帧渲染为 PNG 预览（render / render-transition）、按扩展名转换导出格式（convert，如 PDF/PPTX），以及通过 MCP 或 --control 桥接实时应用。当用户说「用 deckcraft」「做 PPT / 演示文稿」「读取/转换 pptx」「把 PPT 渲染成 PNG 图片检查排版」「批量生成幻灯片」时使用。
 ---
 
 # artcraft_deckcraft

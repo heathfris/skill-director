@@ -1,7 +1,7 @@
 ---
 name: artcraft_wordcraft
 description: >-
-  使用 ArtCraft 纯 Rust 文字处理与文档排版引擎 WordCraft（v0.15.2，Word 替代品）处理文档：支持 .docx/.doc（只读）/.pdf/.odt/.rtf/.html/.md/.tex/.txt/.json/.png/.xml 格式互转、读取文档页数/字数/结构、提取纯文本、将指定页渲染为 PNG 预览、通过无头脚本批量排版编辑并保存（支持修订记录与批注）、操作 Zotero 文献引用，或通过 MCP 驱动。当用户说「用 wordcraft」「转换 docx/pdf/md/tex」「提取 Word 文本/结构」「渲染 Word 页面图片」「批量排版修改 Word 文档」「用 ArtCraft 处理文档」时使用。
+  使用 ArtCraft 纯 Rust 文字处理与文档排版引擎 WordCraft（Word 替代品）处理文档：支持 .docx/.doc（只读）/.pdf/.odt/.rtf/.html/.md/.tex/.txt/.json/.png/.xml 格式互转、读取文档页数/字数/结构、提取纯文本、将指定页渲染为 PNG 预览、通过无头脚本批量排版编辑并保存（支持修订记录与批注）、操作 Zotero 文献引用，或通过 MCP 驱动。当用户说「用 wordcraft」「转换 docx/pdf/md/tex」「提取 Word 文本/结构」「渲染 Word 页面图片」「批量排版修改 Word 文档」「用 ArtCraft 处理文档」时使用。多源联网深度调研写 PDF 报告用 kkkk_hv-analysis；文档排版与格式转换用本 skill。
 ---
 
 # artcraft_wordcraft

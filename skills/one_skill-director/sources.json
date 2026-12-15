@@ -1,6 +1,9 @@
 {
   "version": 2,
   "architecture": "wrapper-upstream-git",
+  "ignore_wild_skills": [
+    "recreate-reference-video-offline"
+  ],
   "series": {
     "one": {
       "title": "个人系列 (one)",
